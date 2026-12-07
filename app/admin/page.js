@@ -4,7 +4,7 @@ import Header from "../../components/Header";
 import ModelForm from "../../components/ModelForm";
 import { getSupabase } from "../../lib/supabase";
 import { fetchModels } from "../../lib/queries";
-import { BUCKET, money, tipoLabel, subtipoLabel } from "../../lib/constants";
+import { BUCKET, money, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
 
 const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").toLowerCase();
 
@@ -153,6 +153,9 @@ export default function AdminPage() {
                             <span className="badge">
                               {tipoLabel(m.tipo)}{m.subtipo ? ` · ${subtipoLabel(m.subtipo)}` : ""}
                             </span>
+                            <div className="meta">
+                              {m.generos.map(generoLabel).join(", ")} · {m.edades.map(edadLabel).join(", ")}
+                            </div>
                           </td>
                           <td>{money(m.precio)}</td>
                           <td>

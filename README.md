@@ -2,7 +2,7 @@
 
 Next.js (App Router) + Supabase, listo para desplegar en Vercel.
 
-- `/` — **Catálogo** público con filtros: búsqueda, marca, tipo (Gi / No-Gi / Otros), subtipo No-Gi (Rushguards / Shorts), talle, color y "solo con stock".
+- `/` — **Catálogo** público con filtros: búsqueda, producto, talle (según el producto elegido), edad, modelo (Unisex / Masculino / Femenino), color y marca.
 - `/admin` — **Admin** (login con email y contraseña): alta, edición y borrado de modelos, con varios colores por modelo, varias fotos por color y talles + stock por color.
 
 En el catálogo, cada tarjeta muestra los colores del modelo; al elegir un color cambian las fotos y los talles disponibles.
@@ -22,6 +22,7 @@ components/
 lib/
   constants.js     tipos, subtipos, talles, marcas sugeridas
   supabase.js      cliente de Supabase
+  filters.js       lógica de los filtros del catálogo
   queries.js       carga de modelos con colores, fotos y talles
 supabase/schema.sql
 ```
@@ -46,5 +47,6 @@ supabase/schema.sql
 
 - La seguridad real está en las políticas RLS de Supabase: cualquiera lee el catálogo, solo el mail admin puede escribir (tablas y fotos). La comprobación del mail en el front solo decide qué pantalla mostrar.
 - Marcas: en el admin se puede escribir cualquier marca (hay sugerencias en `lib/constants.js`); en el catálogo el filtro se arma con las marcas cargadas.
-- Para agregar talles, editá `TALLES` en `lib/constants.js`.
+- Las tablas de talles por producto están en `lib/constants.js` (`gruposDeTalles`).
+- Si tu base ya existe, ejecutá `supabase/migracion-edad-modelo.sql` antes de publicar.
 - Las tablas viejas (`product_models`, `product_variants`) no se tocan; podés borrarlas cuando quieras.

@@ -4,18 +4,9 @@ import Header from "../components/Header";
 import ProductCard from "../components/ProductCard";
 import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
-import { TALLES } from "../lib/constants";
-import { CATEGORIES, modelInCategory, firstImage } from "../lib/categories";
-
-const INIT = { q: "", talle: "", color: "", marca: "" };
-
-// ¿Este color del modelo cumple los filtros de color y talle?
-// Con un talle elegido, solo cuenta si hay stock de ese talle.
-function colorMatches(c, f) {
-  if (f.color && c.color.toLowerCase() !== f.color.toLowerCase()) return false;
-  if (f.talle) return c.variants.some(v => v.talle === f.talle && v.stock > 0);
-  return true;
-}
+import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel } from "../lib/constants";
+import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
+import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro } from "../lib/filters";
 
 function goToProducts() {
   setTimeout(() => {
@@ -28,7 +19,6 @@ export default function Catalogo() {
   const [status, setStatus] = useState("loading"); // loading | ok | error
   const [error, setError] = useState("");
   const [f, setF] = useState(INIT);
-  const [activeKey, setActiveKey] = useState("todos");
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -37,12 +27,17 @@ export default function Catalogo() {
       .catch(e => { setError(e.message); setStatus("error"); });
   }, []);
 
-  const set = (key, value) => setF(prev => ({ ...prev, [key]: value }));
+  const set = (key, value) => setF(prev => cambiarFiltro(models, prev, key, value));
 
+  // El menú, el carrusel y el filtro "Producto" comparten el mismo estado
+  const activeKey = categoriaDeProducto(f.producto);
   const activeCat = CATEGORIES.find(c => c.key === activeKey);
+  const titulo = !f.producto
+    ? "Productos"
+    : f.producto === "otros" ? activeCat.label : subtipoLabel(f.producto);
 
   const pickCategory = key => {
-    setActiveKey(key);
+    set("producto", productoDeCategoria(key));
     goToProducts();
   };
 
@@ -70,34 +65,16 @@ export default function Catalogo() {
     onClick: () => pickCategory(c.key)
   }));
 
-  // Opciones de los filtros, armadas con lo que realmente hay cargado
+  // Marcas y colores se arman con lo que hay cargado
   const opciones = useMemo(() => {
     const marcas = [...new Set(models.map(m => m.marca))].sort((a, b) => a.localeCompare(b));
     const colores = new Map();
-    const talles = new Set();
-    models.forEach(m => m.colors.forEach(c => {
-      colores.set(c.color.toLowerCase(), c.color);
-      c.variants.forEach(v => talles.add(v.talle));
-    }));
-    return {
-      marcas,
-      colores: [...colores.values()].sort((a, b) => a.localeCompare(b)),
-      talles: TALLES.filter(t => talles.has(t))
-    };
+    models.forEach(m => m.colors.forEach(c => colores.set(c.color.toLowerCase(), c.color)));
+    return { marcas, colores: [...colores.values()].sort((a, b) => a.localeCompare(b)) };
   }, [models]);
 
-  const visibles = useMemo(() => {
-    const q = f.q.trim().toLowerCase();
-    return models
-      .map(m => {
-        if (!modelInCategory(m, activeCat)) return null;
-        if (f.marca && m.marca !== f.marca) return null;
-        if (q && !`${m.nombre} ${m.marca}`.toLowerCase().includes(q)) return null;
-        const colors = m.colors.filter(c => colorMatches(c, f));
-        return colors.length ? { model: m, colors } : null;
-      })
-      .filter(Boolean);
-  }, [models, f, activeCat]);
+  const gruposTalle = useMemo(() => gruposTalleFiltro(models, f), [models, f]);
+  const visibles = useMemo(() => filtrar(models, f), [models, f]);
 
   const searchBar = searchOpen ? (
     <div className="searchbar">
@@ -132,7 +109,7 @@ export default function Catalogo() {
 
         <section className="panel" id="productos">
           <div className="section-head">
-            <h2 className="big-title">{activeKey === "todos" ? "Productos" : activeCat.label}</h2>
+            <h2 className="big-title">{titulo}</h2>
             {status === "ok" && (
               <span className="count">
                 {visibles.length} {visibles.length === 1 ? "modelo" : "modelos"}
@@ -144,10 +121,38 @@ export default function Catalogo() {
             <label>Buscar
               <input value={f.q} onChange={e => set("q", e.target.value)} placeholder="Modelo o marca..." />
             </label>
+            <label>Producto
+              <select value={f.producto} onChange={e => set("producto", e.target.value)}>
+                <option value="">Todos</option>
+                {TIPOS.map(t => (
+                  <optgroup key={t.value} label={t.label}>
+                    {t.value === "otros" && <option value="otros">Todos los otros</option>}
+                    {SUBTIPOS[t.value].map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
             <label>Talle
               <select value={f.talle} onChange={e => set("talle", e.target.value)}>
                 <option value="">Todos</option>
-                {opciones.talles.map(t => <option key={t}>{t}</option>)}
+                {gruposTalle.length > 1
+                  ? gruposTalle.map(g => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.talles.map(t => <option key={t}>{t}</option>)}
+                      </optgroup>
+                    ))
+                  : gruposTalle[0]?.talles.map(t => <option key={t}>{t}</option>)}
+              </select>
+            </label>
+            <label>Edad
+              <select value={f.edad} onChange={e => set("edad", e.target.value)}>
+                <option value="">Todas</option>
+                {EDADES.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+              </select>
+            </label>
+            <label>Modelo
+              <select value={f.genero} onChange={e => set("genero", e.target.value)}>
+                {GENEROS.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
               </select>
             </label>
             <label>Color

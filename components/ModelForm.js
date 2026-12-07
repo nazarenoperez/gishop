@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { getSupabase } from "../lib/supabase";
-import { BUCKET, MAX_MB, MARCAS, TIPOS, SUBTIPOS, TALLES } from "../lib/constants";
+import { BUCKET, MAX_MB, MARCAS, TIPOS, SUBTIPOS, EDADES, GENEROS, gruposDeTalles, tallesDe } from "../lib/constants";
 
 let counter = 0;
 const uid = () => `k${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-const newVariant = () => ({ key: uid(), talle: "M", stock: 0 });
+const newVariant = () => ({ key: uid(), talle: "", stock: 0 });
 const newColor = () => ({
   key: uid(),
   id: null,          // id en la base (null = color nuevo)
@@ -35,6 +35,23 @@ async function removeFiles(paths) {
   if (list.length) await getSupabase().storage.from(BUCKET).remove(list);
 }
 
+// Grupo de casillas de selección múltiple
+function Tildes({ titulo, opciones, valor, onChange }) {
+  const toggle = v =>
+    onChange(valor.includes(v) ? valor.filter(x => x !== v) : [...valor, v]);
+  return (
+    <fieldset className="tildes">
+      <legend>{titulo}</legend>
+      {opciones.map(o => (
+        <label key={o.value}>
+          <input type="checkbox" checked={valor.includes(o.value)} onChange={() => toggle(o.value)} />
+          {o.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 export default function ModelForm({ model, onSaved, onCancel }) {
   const [nombre, setNombre] = useState(model?.nombre ?? "");
   const [marca, setMarca] = useState(model?.marca ?? "");
@@ -42,11 +59,23 @@ export default function ModelForm({ model, onSaved, onCancel }) {
   const [subtipo, setSubtipo] = useState(model?.subtipo ?? "");
   const [precio, setPrecio] = useState(model?.precio ?? 0);
   const [descripcion, setDescripcion] = useState(model?.descripcion ?? "");
+  const [edades, setEdades] = useState(model?.edades ?? []);
+  const [generos, setGeneros] = useState(model?.generos ?? []);
   const [colors, setColors] = useState(() => initColors(model));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null); // { text, ok }
 
   const fail = text => setMsg({ text, ok: false });
+
+  // Talles que corresponden al subtipo, la edad y el modelo tildados
+  const grupos = gruposDeTalles(subtipo, { edades, generos });
+  const permitidos = tallesDe(subtipo, { edades, generos });
+
+  // Un talle ya guardado que quedó fuera de la tabla se conserva,
+  // para no perder stock al editar productos viejos
+  const yaGuardado = (c, talle) =>
+    subtipo === model?.subtipo &&
+    !!model.colors.find(m => m.id === c.id)?.variants.some(v => v.talle === talle);
 
   const changeTipo = value => {
     if (value !== tipo) setSubtipo("");
@@ -88,6 +117,8 @@ export default function ModelForm({ model, onSaved, onCancel }) {
     if (!nombre.trim()) return "Falta el nombre del modelo";
     if (!marca.trim()) return "Falta la marca";
     if (!subtipo) return "Elegí el subtipo";
+    if (!edades.length) return "Tildá la edad: Adulto y/o Infantil";
+    if (!generos.length) return "Tildá el modelo: Unisex, Masculino o Femenino";
     if (!colors.length) return "Agregá al menos un color";
     const seen = new Set();
     for (const c of colors) {
@@ -98,6 +129,9 @@ export default function ModelForm({ model, onSaved, onCancel }) {
       if (c.images.length + c.added.length === 0) return `Subí al menos una foto para "${name}"`;
       if (!c.variants.length) return `Agregá al menos un talle para "${name}"`;
       const talles = c.variants.map(v => v.talle);
+      if (talles.includes("")) return `Elegí todos los talles de "${name}"`;
+      const mal = talles.find(t => !permitidos.includes(t) && !yaGuardado(c, t));
+      if (mal) return `El talle ${mal} de "${name}" no corresponde a este producto`;
       if (new Set(talles).size !== talles.length) return `Hay talles repetidos en "${name}"`;
     }
     return null;
@@ -122,6 +156,8 @@ export default function ModelForm({ model, onSaved, onCancel }) {
         marca: marca.trim(),
         tipo,
         subtipo,
+        edades,
+        generos,
         precio: Number(precio) || 0,
         descripcion: descripcion.trim()
       };
@@ -250,6 +286,11 @@ export default function ModelForm({ model, onSaved, onCancel }) {
         </label>
       </div>
 
+      <div className="tildes-row">
+        <Tildes titulo="Modelo" opciones={GENEROS} valor={generos} onChange={setGeneros} />
+        <Tildes titulo="Edad" opciones={EDADES} valor={edades} onChange={setEdades} />
+      </div>
+
       <label style={{ marginTop: 12 }}>Descripción (opcional)
         <textarea value={descripcion} onChange={e => setDescripcion(e.target.value)} />
       </label>
@@ -301,8 +342,21 @@ export default function ModelForm({ model, onSaved, onCancel }) {
           <div className="meta">Talles y stock de este color</div>
           {c.variants.map(v => (
             <div className="var-row" key={v.key}>
-              <select value={v.talle} onChange={e => patchVariant(c.key, v.key, { talle: e.target.value })}>
-                {TALLES.map(t => <option key={t}>{t}</option>)}
+              <select
+                value={v.talle}
+                onChange={e => patchVariant(c.key, v.key, { talle: e.target.value })}
+                disabled={!subtipo}
+                aria-label="Talle"
+              >
+                <option value="">{subtipo ? "Talle..." : "Subtipo..."}</option>
+                {v.talle && !permitidos.includes(v.talle) && (
+                  <option value={v.talle}>{v.talle} (fuera de tabla)</option>
+                )}
+                {grupos.map(g => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.talles.map(t => <option key={t}>{t}</option>)}
+                  </optgroup>
+                ))}
               </select>
               <input
                 type="number"
