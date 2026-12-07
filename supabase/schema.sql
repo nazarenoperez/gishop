@@ -15,6 +15,15 @@ create table if not exists catalog_models (
   subtipo text not null,
   descripcion text not null default '',
   precio numeric not null default 0 check (precio >= 0),
+  -- para quién es el producto (se puede tildar más de una opción)
+  generos text[] not null default '{unisex}'
+    constraint generos_validos check (
+      cardinality(generos) > 0 and generos <@ array['unisex', 'masculino', 'femenino']
+    ),
+  edades text[] not null default '{adulto}'
+    constraint edades_validas check (
+      cardinality(edades) > 0 and edades <@ array['adulto', 'infantil']
+    ),
   created_at timestamptz not null default now(),
   -- todo producto tiene subtipo, y tiene que corresponder a su tipo
   constraint subtipo_segun_tipo check (
