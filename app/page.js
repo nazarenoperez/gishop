@@ -179,9 +179,10 @@ export default function Catalogo() {
             {status === "ok" && visibles.map(({ model, colors }) => (
               <ProductCard
                 // si cambian los colores visibles por un filtro, la tarjeta se reinicia
-                key={model.id + ":" + colors.map(c => c.id).join(",")}
+                key={model.id + ":" + f.genero + ":" + colors.map(c => c.id).join(",")}
                 model={model}
                 colors={colors}
+                genero={f.genero}
               />
             ))}
           </div>

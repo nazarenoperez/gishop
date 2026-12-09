@@ -100,10 +100,14 @@ export default function ModelForm({ model, onSaved, onCancel }) {
     for (const file of fileList) {
       if (!file.type.startsWith("image/")) { fail(`${file.name}: no es una imagen`); continue; }
       if (file.size > MAX_MB * 1024 * 1024) { fail(`${file.name} supera ${MAX_MB} MB`); continue; }
-      ok.push({ key: uid(), file, preview: URL.createObjectURL(file) });
+      ok.push({ key: uid(), file, preview: URL.createObjectURL(file), genero: "unisex" });
     }
     if (ok.length) patchColor(ckey, c => ({ added: [...c.added, ...ok] }));
   }
+  const setGeneroSaved = (ckey, id, genero) =>
+    patchColor(ckey, c => ({ images: c.images.map(i => (i.id === id ? { ...i, genero } : i)) }));
+  const setGeneroAdded = (ckey, akey, genero) =>
+    patchColor(ckey, c => ({ added: c.added.map(a => (a.key === akey ? { ...a, genero } : a)) }));
   const removeSaved = (ckey, img) =>
     patchColor(ckey, c => ({
       images: c.images.filter(i => i.id !== img.id),
@@ -217,6 +221,17 @@ export default function ModelForm({ model, onSaved, onCancel }) {
           .not("talle", "in", `(${lista})`);
         if (delVarErr) throw delVarErr;
 
+        // fotos que cambiaron de "para quién" (masculino / femenino / unisex)
+        const originales = new Map(
+          (model?.colors.find(m => m.id === c.id)?.images || []).map(i => [i.id, i.genero || "unisex"])
+        );
+        for (const img of c.images) {
+          if (originales.has(img.id) && originales.get(img.id) !== (img.genero || "unisex")) {
+            const { error } = await sb.from("catalog_images").update({ genero: img.genero }).eq("id", img.id);
+            if (error) throw error;
+          }
+        }
+
         // fotos quitadas
         if (c.removed.length) {
           const { error } = await sb.from("catalog_images").delete().in("id", c.removed.map(r => r.id));
@@ -237,7 +252,7 @@ export default function ModelForm({ model, onSaved, onCancel }) {
           const { data: pub } = sb.storage.from(BUCKET).getPublicUrl(path);
           const { error } = await sb
             .from("catalog_images")
-            .insert({ color_id: colorId, url: pub.publicUrl, path, orden: orden++ });
+            .insert({ color_id: colorId, url: pub.publicUrl, path, orden: orden++, genero: a.genero });
           if (error) throw error;
         }
       }
@@ -314,13 +329,20 @@ export default function ModelForm({ model, onSaved, onCancel }) {
             )}
           </div>
 
-          <div className="meta">Fotos (la primera es la principal)</div>
+          <div className="meta">Fotos (la primera es la principal). Elegí a qué modelo corresponde cada una: Unisex se ve siempre.</div>
           <div className="img-grid">
             {c.images.map((img, i) => (
               <div className="img-tile" key={img.id}>
                 <img src={img.url} alt="" />
                 {i === 0 && <span className="first">Principal</span>}
                 <button type="button" title="Quitar foto" onClick={() => removeSaved(c.key, img)}>×</button>
+                <select
+                  value={img.genero || "unisex"}
+                  onChange={e => setGeneroSaved(c.key, img.id, e.target.value)}
+                  aria-label="Modelo de la foto"
+                >
+                  {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
+                </select>
               </div>
             ))}
             {c.added.map((a, i) => (
@@ -328,6 +350,13 @@ export default function ModelForm({ model, onSaved, onCancel }) {
                 <img src={a.preview} alt="" />
                 {c.images.length === 0 && i === 0 && <span className="first">Principal</span>}
                 <button type="button" title="Quitar foto" onClick={() => removeAdded(c.key, a.key)}>×</button>
+                <select
+                  value={a.genero}
+                  onChange={e => setGeneroAdded(c.key, a.key, e.target.value)}
+                  aria-label="Modelo de la foto"
+                >
+                  {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
+                </select>
               </div>
             ))}
           </div>
