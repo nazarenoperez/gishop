@@ -8,6 +8,9 @@ import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel } from "../lib/constants
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
 import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro } from "../lib/filters";
 
+// Orden de las opciones del filtro "Modelo" (después de "Todos")
+const ORDEN_MODELO = ["masculino", "femenino", "unisex"];
+
 function goToProducts() {
   setTimeout(() => {
     document.getElementById("productos")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -132,6 +135,19 @@ export default function Catalogo() {
                 ))}
               </select>
             </label>
+            <label>Edad
+              <select value={f.edad} onChange={e => set("edad", e.target.value)}>
+                <option value="">Todas</option>
+                {EDADES.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+              </select>
+            </label>
+            <label>Modelo
+              <select value={f.genero} onChange={e => set("genero", e.target.value)}>
+                <option value="todos">Todos</option>
+                {[...GENEROS].sort((a, b) => ORDEN_MODELO.indexOf(a.value) - ORDEN_MODELO.indexOf(b.value))
+                  .map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+              </select>
+            </label>
             <label>Talle
               <select value={f.talle} onChange={e => set("talle", e.target.value)}>
                 <option value="">Todos</option>
@@ -142,17 +158,6 @@ export default function Catalogo() {
                       </optgroup>
                     ))
                   : gruposTalle[0]?.talles.map(t => <option key={t}>{t}</option>)}
-              </select>
-            </label>
-            <label>Edad
-              <select value={f.edad} onChange={e => set("edad", e.target.value)}>
-                <option value="">Todas</option>
-                {EDADES.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
-              </select>
-            </label>
-            <label>Modelo
-              <select value={f.genero} onChange={e => set("genero", e.target.value)}>
-                {GENEROS.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
               </select>
             </label>
             <label>Color

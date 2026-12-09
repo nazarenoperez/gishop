@@ -5,7 +5,7 @@ import { fotosParaGenero } from "../lib/filters";
 
 // Tarjeta de un modelo. Las fotos y los talles que se ven
 // dependen del color seleccionado.
-export default function ProductCard({ model, colors, genero = "unisex" }) {
+export default function ProductCard({ model, colors, genero = "todos" }) {
   const [colorId, setColorId] = useState(colors[0].id);
   const [imgIdx, setImgIdx] = useState(0);
 
