@@ -1,15 +1,17 @@
 "use client";
 import { useState } from "react";
 import { money, tipoLabel, subtipoLabel } from "../lib/constants";
+import { fotosParaGenero } from "../lib/filters";
 
 // Tarjeta de un modelo. Las fotos y los talles que se ven
 // dependen del color seleccionado.
-export default function ProductCard({ model, colors }) {
+export default function ProductCard({ model, colors, genero = "unisex" }) {
   const [colorId, setColorId] = useState(colors[0].id);
   const [imgIdx, setImgIdx] = useState(0);
 
   const color = colors.find(c => c.id === colorId) || colors[0];
-  const main = color.images[imgIdx] || color.images[0];
+  const fotos = fotosParaGenero(color.images, genero);
+  const main = fotos[imgIdx] || fotos[0];
   const agotado = color.variants.length > 0 && color.variants.every(v => v.stock <= 0);
 
   const pickColor = id => {
@@ -28,9 +30,9 @@ export default function ProductCard({ model, colors }) {
         {agotado && <span className="tag">Agotado</span>}
       </div>
 
-      {color.images.length > 1 && (
+      {fotos.length > 1 && (
         <div className="thumbs">
-          {color.images.map((img, i) => (
+          {fotos.map((img, i) => (
             <button
               key={img.id}
               type="button"

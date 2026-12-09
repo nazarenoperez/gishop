@@ -114,10 +114,11 @@ button.link{background:none;color:var(--txt);padding:6px 8px;font-weight:600}
 .color-head{display:flex;gap:10px;align-items:end;margin-bottom:12px}
 .color-head label{flex:1}
 .img-grid{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 10px}
-.img-tile{position:relative;width:92px;height:92px}
-.img-tile img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.img-tile{position:relative;width:104px}
+.img-tile select{width:100%;margin-top:5px;padding:4px 6px;font-size:12px;border-radius:8px}
+.img-tile img{width:100%;height:104px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .img-tile button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;padding:0;border-radius:50%;background:var(--bad);font-size:13px;line-height:22px}
-.img-tile .first{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px}
+.img-tile .first{position:absolute;left:4px;top:78px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px}
 .tildes-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
 .tildes{display:flex;flex-wrap:wrap;gap:16px;margin:0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .tildes legend{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:0 4px}

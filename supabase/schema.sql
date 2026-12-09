@@ -49,7 +49,10 @@ create table if not exists catalog_images (
   color_id uuid not null references catalog_colors(id) on delete cascade,
   url text not null,
   path text not null,
-  orden integer not null default 0
+  orden integer not null default 0,
+  -- a quién corresponde la foto: se muestra según el filtro "Modelo"
+  genero text not null default 'unisex'
+    constraint catalog_images_genero_valido check (genero in ('unisex', 'masculino', 'femenino'))
 );
 
 -- Cada color tiene varios talles, con su stock
