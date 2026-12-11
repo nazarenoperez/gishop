@@ -102,6 +102,7 @@ button.link{background:none;color:var(--txt);padding:6px 8px;font-weight:600}
 .chip{background:#f0f0f0;color:var(--txt);border:1.5px solid transparent;border-radius:99px;padding:6px 13px;font-size:12px;font-weight:600;text-transform:uppercase}
 .chip.active{background:var(--txt);color:#fff}
 .sizes{display:flex;flex-wrap:wrap;gap:6px}
+.available-label{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:6px}
 .size{padding:4px 9px;border-radius:8px;font-size:12px;font-weight:700}
 .size.in{background:#e4f5ea;color:#157a40}
 .size.out{background:#f0f0f0;color:#9a9a9a;text-decoration:line-through}
