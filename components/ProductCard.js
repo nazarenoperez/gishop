@@ -12,6 +12,7 @@ export default function ProductCard({ model, colors, genero = "todos" }) {
   const color = colors.find(c => c.id === colorId) || colors[0];
   const fotos = fotosParaGenero(color.images, genero);
   const main = fotos[imgIdx] || fotos[0];
+  const disponibles = color.variants.filter(v => v.stock > 0);
   const agotado = color.variants.length > 0 && color.variants.every(v => v.stock <= 0);
 
   const pickColor = id => {
@@ -68,17 +69,17 @@ export default function ProductCard({ model, colors, genero = "todos" }) {
           ))}
         </div>
 
-        <div className="sizes">
-          {color.variants.length ? (
-            color.variants.map(v => (
-              <span key={v.id} className={"size " + (v.stock > 0 ? "in" : "out")}>
-                {v.talle} · {v.stock}
-              </span>
-            ))
-          ) : (
-            <span className="meta">Sin talles cargados</span>
-          )}
-        </div>
+        {/* Solo se muestran los talles con stock, sin la cantidad */}
+        {disponibles.length ? (
+          <div className="available">
+            <div className="available-label">Disponible:</div>
+            <div className="sizes">
+              {disponibles.map(v => <span key={v.id} className="size in">{v.talle}</span>)}
+            </div>
+          </div>
+        ) : (
+          <span className="meta">{color.variants.length ? "Sin stock" : "Sin talles cargados"}</span>
+        )}
 
         {model.descripcion ? <div className="meta">{model.descripcion}</div> : null}
       </div>
