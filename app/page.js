@@ -138,14 +138,11 @@ export default function Catalogo() {
           </div>
 
           <div className="filters">
-            <label>Buscar
-              <input value={f.q} onChange={e => set("q", e.target.value)} placeholder="Modelo o marca..." />
-            </label>
             <label>Producto
               <select value="" onChange={e => e.target.value && toggle("producto", e.target.value)}>
                 <option value="">{f.producto.length ? "+ Agregar" : "Todos"}</option>
                 {TIPOS.map(t => [
-                  <option key={t.value} value={t.value}>{tilde("producto", t.value)}{t.label}</option>,
+                  <option key={t.value} value={t.value} className="opt-tipo">{tilde("producto", t.value)}{t.label}</option>,
                   ...SUBTIPOS[t.value].map(x => (
                     <option key={x.value} value={x.value}>{"\u00A0\u00A0\u00A0"}{tilde("producto", x.value)}{x.label}</option>
                   ))

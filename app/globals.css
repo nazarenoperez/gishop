@@ -88,6 +88,9 @@ button.link{background:none;color:var(--txt);padding:6px 8px;font-weight:600}
 .fchip span{font-size:15px;line-height:1}
 .active-filters .link{font-size:12px;text-decoration:underline;text-transform:uppercase}
 
+/* Tipos de producto (Gi, No-Gi, Otros) en negrita dentro del selector */
+select option.opt-tipo{font-weight:800}
+
 /* ---------- Grilla de productos ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
 .item{background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
