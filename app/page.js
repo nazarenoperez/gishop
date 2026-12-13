@@ -6,7 +6,7 @@ import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
 import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
-import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro } from "../lib/filters";
+import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar } from "../lib/filters";
 
 // Orden de las opciones del filtro "Modelo" (después de "Todos")
 const ORDEN_MODELO = ["masculino", "femenino", "unisex"];
@@ -31,16 +31,21 @@ export default function Catalogo() {
   }, []);
 
   const set = (key, value) => setF(prev => cambiarFiltro(models, prev, key, value));
+  // agrega la opción al filtro o la quita si ya estaba elegida
+  const toggle = (key, value) => setF(prev => alternar(models, prev, key, value));
+  const tilde = (key, value) => (f[key].includes(value) ? "✓ " : "");
 
   // El menú, el carrusel y el filtro "Producto" comparten el mismo estado
-  const activeKey = categoriaDeProducto(f.producto);
+  const categorias = new Set(f.producto.map(categoriaDeProducto));
+  const activeKey = categorias.size === 1 ? [...categorias][0] : "todos";
   const activeCat = CATEGORIES.find(c => c.key === activeKey);
-  const titulo = !f.producto
+  const titulo = f.producto.length !== 1
     ? "Productos"
-    : f.producto === "otros" ? activeCat.label : subtipoLabel(f.producto);
+    : f.producto[0] === "otros" ? activeCat.label : subtipoLabel(f.producto[0]);
 
   const pickCategory = key => {
-    set("producto", productoDeCategoria(key));
+    const valor = productoDeCategoria(key);
+    set("producto", valor ? [valor] : []);
     goToProducts();
   };
 
@@ -78,14 +83,15 @@ export default function Catalogo() {
 
   // Filtros aplicados, para mostrarlos juntos y poder quitarlos de a uno
   const activos = [
-    f.q.trim() && { key: "q", label: `Búsqueda: ${f.q.trim()}`, reset: "" },
-    f.producto && { key: "producto", label: f.producto === "otros" ? "Otros" : subtipoLabel(f.producto), reset: "" },
-    f.edad && { key: "edad", label: edadLabel(f.edad), reset: "" },
-    f.genero !== "todos" && { key: "genero", label: generoLabel(f.genero), reset: "todos" },
-    f.talle && { key: "talle", label: `Talle ${f.talle}`, reset: "" },
-    f.color && { key: "color", label: f.color, reset: "" },
-    f.marca && { key: "marca", label: f.marca, reset: "" }
+    f.q.trim() && { key: "q", value: "", label: `Búsqueda: ${f.q.trim()}` },
+    ...f.producto.map(v => ({ key: "producto", value: v, label: v === "otros" ? "Otros" : subtipoLabel(v) })),
+    ...f.edad.map(v => ({ key: "edad", value: v, label: edadLabel(v) })),
+    ...f.genero.map(v => ({ key: "genero", value: v, label: generoLabel(v) })),
+    ...f.talle.map(v => ({ key: "talle", value: v, label: `Talle ${v}` })),
+    ...f.color.map(v => ({ key: "color", value: v, label: v })),
+    ...f.marca.map(v => ({ key: "marca", value: v, label: v }))
   ].filter(Boolean);
+  const quitar = a => (a.key === "q" ? set("q", "") : toggle(a.key, a.value));
 
   const gruposTalle = useMemo(() => gruposTalleFiltro(models, f), [models, f]);
   const visibles = useMemo(() => filtrar(models, f), [models, f]);
@@ -136,60 +142,59 @@ export default function Catalogo() {
               <input value={f.q} onChange={e => set("q", e.target.value)} placeholder="Modelo o marca..." />
             </label>
             <label>Producto
-              <select value={f.producto} onChange={e => set("producto", e.target.value)}>
-                <option value="">Todos</option>
+              <select value="" onChange={e => e.target.value && toggle("producto", e.target.value)}>
+                <option value="">{f.producto.length ? "+ Agregar" : "Todos"}</option>
                 {TIPOS.map(t => (
                   <optgroup key={t.value} label={t.label}>
-                    {t.value === "otros" && <option value="otros">Todos los otros</option>}
-                    {SUBTIPOS[t.value].map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    {t.value === "otros" && <option value="otros">{tilde("producto", "otros")}Todos los otros</option>}
+                    {SUBTIPOS[t.value].map(x => <option key={x.value} value={x.value}>{tilde("producto", x.value)}{x.label}</option>)}
                   </optgroup>
                 ))}
               </select>
             </label>
             <label>Edad
-              <select value={f.edad} onChange={e => set("edad", e.target.value)}>
-                <option value="">Todas</option>
-                {EDADES.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+              <select value="" onChange={e => e.target.value && toggle("edad", e.target.value)}>
+                <option value="">{f.edad.length ? "+ Agregar" : "Todas"}</option>
+                {EDADES.map(x => <option key={x.value} value={x.value}>{tilde("edad", x.value)}{x.label}</option>)}
               </select>
             </label>
             <label>Modelo
-              <select value={f.genero} onChange={e => set("genero", e.target.value)}>
-                <option value="todos">Todos</option>
+              <select value="" onChange={e => e.target.value && toggle("genero", e.target.value)}>
+                <option value="">{f.genero.length ? "+ Agregar" : "Todos"}</option>
                 {[...GENEROS].sort((a, b) => ORDEN_MODELO.indexOf(a.value) - ORDEN_MODELO.indexOf(b.value))
-                  .map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+                  .map(x => <option key={x.value} value={x.value}>{tilde("genero", x.value)}{x.label}</option>)}
               </select>
             </label>
             <label>Talle
-              <select value={f.talle} onChange={e => set("talle", e.target.value)}>
-                <option value="">Todos</option>
+              <select value="" onChange={e => e.target.value && toggle("talle", e.target.value)}>
+                <option value="">{f.talle.length ? "+ Agregar" : "Todos"}</option>
                 {gruposTalle.length > 1
                   ? gruposTalle.map(g => (
                       <optgroup key={g.label} label={g.label}>
-                        {g.talles.map(t => <option key={t}>{t}</option>)}
+                        {g.talles.map(t => <option key={t} value={t}>{tilde("talle", t)}{t}</option>)}
                       </optgroup>
                     ))
-                  : gruposTalle[0]?.talles.map(t => <option key={t}>{t}</option>)}
+                  : gruposTalle[0]?.talles.map(t => <option key={t} value={t}>{tilde("talle", t)}{t}</option>)}
               </select>
             </label>
             <label>Color
-              <select value={f.color} onChange={e => set("color", e.target.value)}>
-                <option value="">Todos</option>
-                {opciones.colores.map(c => <option key={c}>{c}</option>)}
+              <select value="" onChange={e => e.target.value && toggle("color", e.target.value)}>
+                <option value="">{f.color.length ? "+ Agregar" : "Todos"}</option>
+                {opciones.colores.map(c => <option key={c} value={c}>{tilde("color", c)}{c}</option>)}
               </select>
             </label>
             <label>Marca
-              <select value={f.marca} onChange={e => set("marca", e.target.value)}>
-                <option value="">Todas</option>
-                {opciones.marcas.map(m => <option key={m}>{m}</option>)}
+              <select value="" onChange={e => e.target.value && toggle("marca", e.target.value)}>
+                <option value="">{f.marca.length ? "+ Agregar" : "Todas"}</option>
+                {opciones.marcas.map(m => <option key={m} value={m}>{tilde("marca", m)}{m}</option>)}
               </select>
             </label>
-            <button type="button" className="sec" onClick={() => setF(INIT)}>Limpiar</button>
           </div>
 
           {activos.length > 0 && (
             <div className="active-filters" aria-label="Filtros aplicados">
               {activos.map(a => (
-                <button key={a.key} type="button" className="fchip" onClick={() => set(a.key, a.reset)}
+                <button key={a.key + ":" + a.value} type="button" className="fchip" onClick={() => quitar(a)}
                   aria-label={`Quitar filtro ${a.label}`}>
                   {a.label} <span aria-hidden="true">×</span>
                 </button>
@@ -207,7 +212,7 @@ export default function Catalogo() {
             {status === "ok" && visibles.map(({ model, colors }) => (
               <ProductCard
                 // si cambian los colores visibles por un filtro, la tarjeta se reinicia
-                key={model.id + ":" + f.genero + ":" + colors.map(c => c.id).join(",")}
+                key={model.id + ":" + f.genero.join("+") + ":" + colors.map(c => c.id).join(",")}
                 model={model}
                 colors={colors}
                 genero={f.genero}
