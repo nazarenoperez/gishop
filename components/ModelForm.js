@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { getSupabase } from "../lib/supabase";
-import { BUCKET, MAX_MB, MARCAS, TIPOS, SUBTIPOS, EDADES, GENEROS, gruposDeTalles, tallesDe } from "../lib/constants";
+import { BUCKET, MAX_MB, marcaUp, listaMarcas, TIPOS, SUBTIPOS, EDADES, GENEROS, gruposDeTalles, tallesDe } from "../lib/constants";
 
 let counter = 0;
 const uid = () => `k${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -52,7 +52,7 @@ function Tildes({ titulo, opciones, valor, onChange }) {
   );
 }
 
-export default function ModelForm({ model, onSaved, onCancel }) {
+export default function ModelForm({ model, marcas = [], onSaved, onCancel }) {
   const [nombre, setNombre] = useState(model?.nombre ?? "");
   const [marca, setMarca] = useState(model?.marca ?? "");
   const [tipo, setTipo] = useState(model?.tipo ?? "gi");
@@ -157,7 +157,7 @@ export default function ModelForm({ model, onSaved, onCancel }) {
     try {
       const row = {
         nombre: nombre.trim(),
-        marca: marca.trim(),
+        marca: marcaUp(marca),
         tipo,
         subtipo,
         edades,
@@ -280,9 +280,9 @@ export default function ModelForm({ model, onSaved, onCancel }) {
           <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ej: Classic Pro" required />
         </label>
         <label>Marca
-          <input list="lista-marcas" value={marca} onChange={e => setMarca(e.target.value)} required />
+          <input list="lista-marcas" value={marca} onChange={e => setMarca(e.target.value.toUpperCase())} required />
           <datalist id="lista-marcas">
-            {MARCAS.map(m => <option key={m} value={m} />)}
+            {marcas.map(m => <option key={m} value={m} />)}
           </datalist>
         </label>
         <label>Tipo

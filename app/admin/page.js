@@ -4,7 +4,7 @@ import Header from "../../components/Header";
 import ModelForm from "../../components/ModelForm";
 import { getSupabase } from "../../lib/supabase";
 import { fetchModels } from "../../lib/queries";
-import { BUCKET, money, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
+import { BUCKET, listaMarcas, money, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
 
 const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").toLowerCase();
 
@@ -117,6 +117,7 @@ export default function AdminPage() {
               <ModelForm
                 key={editing === "new" ? "new" : editing.id}
                 model={editing === "new" ? null : editing}
+                marcas={listaMarcas(models)}
                 onCancel={() => setEditing(null)}
                 onSaved={() => { setEditing(null); load(); }}
               />
