@@ -4,7 +4,8 @@ import Header from "../../components/Header";
 import ModelForm from "../../components/ModelForm";
 import { getSupabase } from "../../lib/supabase";
 import { fetchModels } from "../../lib/queries";
-import { BUCKET, listaMarcas, money, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
+import { fetchCotizacion, fetchGanancia, guardarGanancia, precioFinal, GANANCIA_INICIAL } from "../../lib/precio";
+import { BUCKET, listaMarcas, money, reales, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
 
 const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").toLowerCase();
 
@@ -17,6 +18,10 @@ export default function AdminPage() {
   const [editing, setEditing] = useState(null); // null | "new" | modelo
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
+  const [cotizacion, setCotizacion] = useState(undefined); // undefined = cargando, null = no disponible
+  const [ganancia, setGanancia] = useState(GANANCIA_INICIAL);
+  const [gananciaTxt, setGananciaTxt] = useState(String(GANANCIA_INICIAL));
+  const [gananciaMsg, setGananciaMsg] = useState(null);
 
   // La verificación real la hacen las políticas RLS de Supabase;
   // esto solo decide qué pantalla mostrar.
@@ -46,6 +51,25 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetchCotizacion().then(c => setCotizacion(c));
+    fetchGanancia().then(g => { setGanancia(g); setGananciaTxt(String(g)); }).catch(() => {});
+  }, [isAdmin]);
+
+  async function saveGanancia(e) {
+    e.preventDefault();
+    const valor = Number(gananciaTxt);
+    if (!Number.isFinite(valor) || valor < 0) return setGananciaMsg({ text: "Ingresá un monto válido", ok: false });
+    try {
+      await guardarGanancia(valor);
+      setGanancia(valor);
+      setGananciaMsg({ text: "Guardado", ok: true });
+    } catch (err) {
+      setGananciaMsg({ text: err.message || "No se pudo guardar", ok: false });
+    }
+  }
 
   async function login(e) {
     e.preventDefault();
@@ -113,11 +137,33 @@ export default function AdminPage() {
 
         {ready && isAdmin && (
           <>
+            <form className="card" onSubmit={saveGanancia}>
+              <h3 style={{ marginTop: 0 }}>Precios</h3>
+              <div className="meta" style={{ marginBottom: 12 }}>
+                Precio final = precio original en reales × cotización del real + ganancia fija.
+                {" "}Cotización ahora:{" "}
+                <b>
+                  {cotizacion === undefined ? "consultando..." : cotizacion
+                    ? `1 R$ = $${cotizacion.valor.toLocaleString("es-AR", { maximumFractionDigits: 2 })} (${cotizacion.fuente})`
+                    : "no disponible"}
+                </b>
+              </div>
+              <div className="row">
+                <label>Ganancia fija (ARS)
+                  <input type="number" min="0" step="1" value={gananciaTxt} onChange={e => setGananciaTxt(e.target.value)} />
+                </label>
+                <button type="submit" className="ok">Guardar</button>
+                {gananciaMsg && <span className={"msg " + (gananciaMsg.ok ? "good" : "err")}>{gananciaMsg.text}</span>}
+              </div>
+            </form>
+
             {editing ? (
               <ModelForm
                 key={editing === "new" ? "new" : editing.id}
                 model={editing === "new" ? null : editing}
                 marcas={listaMarcas(models)}
+                cotizacion={cotizacion?.valor}
+                ganancia={ganancia}
                 onCancel={() => setEditing(null)}
                 onSaved={() => { setEditing(null); load(); }}
               />
@@ -158,7 +204,17 @@ export default function AdminPage() {
                               {m.generos.map(generoLabel).join(", ")} · {m.edades.map(edadLabel).join(", ")}
                             </div>
                           </td>
-                          <td>{money(m.precio)}</td>
+                          <td>
+                            {(() => {
+                              const final = precioFinal(m, cotizacion?.valor, ganancia);
+                              return (
+                                <>
+                                  <b>{final ? money(final) : "—"}</b>
+                                  {m.precio_brl > 0 && <div className="meta">{reales(m.precio_brl)}</div>}
+                                </>
+                              );
+                            })()}
+                          </td>
                           <td>
                             {m.colors.map(c => (
                               <div key={c.id} style={{ marginBottom: 10 }}>

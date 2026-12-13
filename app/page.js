@@ -6,6 +6,7 @@ import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
 import { TIPOS, SUBTIPOS, EDADES, GENEROS, productoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
+import { fetchCotizacion, fetchGanancia, precioFinal, GANANCIA_INICIAL } from "../lib/precio";
 import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar, coloresDisponibles } from "../lib/filters";
 
 // Orden de las opciones del filtro "Modelo" (después de "Todos")
@@ -23,11 +24,16 @@ export default function Catalogo() {
   const [error, setError] = useState("");
   const [f, setF] = useState(INIT);
   const [searchOpen, setSearchOpen] = useState(false);
+  // cotización del real y ganancia fija: undefined = cargando, null = no disponible
+  const [cotizacion, setCotizacion] = useState(undefined);
+  const [ganancia, setGanancia] = useState(GANANCIA_INICIAL);
 
   useEffect(() => {
     fetchModels()
       .then(data => { setModels(data); setStatus("ok"); })
       .catch(e => { setError(e.message); setStatus("error"); });
+    fetchCotizacion().then(c => setCotizacion(c ? c.valor : null));
+    fetchGanancia().then(setGanancia).catch(() => {});
   }, []);
 
   const set = (key, value) => setF(prev => cambiarFiltro(models, prev, key, value));
@@ -213,6 +219,7 @@ export default function Catalogo() {
                 model={model}
                 colors={colors}
                 genero={f.genero}
+                precio={cotizacion === undefined ? undefined : precioFinal(model, cotizacion, ganancia)}
               />
             ))}
           </div>

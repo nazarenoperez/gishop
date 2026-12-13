@@ -14,7 +14,8 @@ create table if not exists catalog_models (
   tipo text not null check (tipo in ('gi', 'no-gi', 'otros')),
   subtipo text not null,
   descripcion text not null default '',
-  precio numeric not null default 0 check (precio >= 0),
+  precio numeric not null default 0 check (precio >= 0), -- precio viejo en pesos
+  precio_brl numeric check (precio_brl is null or precio_brl >= 0), -- precio original en reales
   -- para quién es el producto (se puede tildar más de una opción)
   generos text[] not null default '{unisex}'
     constraint generos_validos check (
@@ -68,6 +69,14 @@ create index if not exists catalog_colors_model_idx on catalog_colors (model_id)
 create index if not exists catalog_images_color_idx on catalog_images (color_id);
 create index if not exists catalog_variants_color_idx on catalog_variants (color_id);
 
+-- Ajustes del catálogo (ganancia fija en pesos que se suma al precio convertido)
+create table if not exists catalog_settings (
+  clave text primary key,
+  valor numeric not null
+);
+insert into catalog_settings (clave, valor) values ('ganancia_ars', 20000)
+on conflict (clave) do nothing;
+
 -- ============ Seguridad (RLS) ============
 -- Cualquiera puede LEER el catálogo; solo el admin puede modificarlo.
 -- Si cambiás de mail de admin, cambialo acá (y en NEXT_PUBLIC_ADMIN_EMAIL).
@@ -84,6 +93,7 @@ alter table catalog_models enable row level security;
 alter table catalog_colors enable row level security;
 alter table catalog_images enable row level security;
 alter table catalog_variants enable row level security;
+alter table catalog_settings enable row level security;
 
 drop policy if exists "leer modelos" on catalog_models;
 drop policy if exists "admin modelos" on catalog_models;
@@ -107,6 +117,12 @@ drop policy if exists "leer variantes" on catalog_variants;
 drop policy if exists "admin variantes" on catalog_variants;
 create policy "leer variantes" on catalog_variants for select using (true);
 create policy "admin variantes" on catalog_variants for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "leer ajustes" on catalog_settings;
+drop policy if exists "admin ajustes" on catalog_settings;
+create policy "leer ajustes" on catalog_settings for select using (true);
+create policy "admin ajustes" on catalog_settings for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
 -- ============ Storage (fotos) ============
