@@ -4,7 +4,7 @@ import Header from "../components/Header";
 import ProductCard from "../components/ProductCard";
 import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
-import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel, edadLabel, generoLabel } from "../lib/constants";
+import { TIPOS, SUBTIPOS, EDADES, GENEROS, productoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
 import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar, coloresDisponibles } from "../lib/filters";
 
@@ -41,7 +41,7 @@ export default function Catalogo() {
   const activeCat = CATEGORIES.find(c => c.key === activeKey);
   const titulo = f.producto.length !== 1
     ? "Productos"
-    : f.producto[0] === "otros" ? activeCat.label : subtipoLabel(f.producto[0]);
+    : productoLabel(f.producto[0]);
 
   const pickCategory = key => {
     const valor = productoDeCategoria(key);
@@ -84,7 +84,7 @@ export default function Catalogo() {
   // Filtros aplicados, para mostrarlos juntos y poder quitarlos de a uno
   const activos = [
     f.q.trim() && { key: "q", value: "", label: `Búsqueda: ${f.q.trim()}` },
-    ...f.producto.map(v => ({ key: "producto", value: v, label: v === "otros" ? "Otros" : subtipoLabel(v) })),
+    ...f.producto.map(v => ({ key: "producto", value: v, label: productoLabel(v) })),
     ...f.edad.map(v => ({ key: "edad", value: v, label: edadLabel(v) })),
     ...f.genero.map(v => ({ key: "genero", value: v, label: generoLabel(v) })),
     ...f.talle.map(v => ({ key: "talle", value: v, label: `Talle ${v}` })),
@@ -144,12 +144,12 @@ export default function Catalogo() {
             <label>Producto
               <select value="" onChange={e => e.target.value && toggle("producto", e.target.value)}>
                 <option value="">{f.producto.length ? "+ Agregar" : "Todos"}</option>
-                {TIPOS.map(t => (
-                  <optgroup key={t.value} label={t.label}>
-                    {t.value === "otros" && <option value="otros">{tilde("producto", "otros")}Todos los otros</option>}
-                    {SUBTIPOS[t.value].map(x => <option key={x.value} value={x.value}>{tilde("producto", x.value)}{x.label}</option>)}
-                  </optgroup>
-                ))}
+                {TIPOS.map(t => [
+                  <option key={t.value} value={t.value}>{tilde("producto", t.value)}{t.label}</option>,
+                  ...SUBTIPOS[t.value].map(x => (
+                    <option key={x.value} value={x.value}>{"\u00A0\u00A0\u00A0"}{tilde("producto", x.value)}{x.label}</option>
+                  ))
+                ])}
               </select>
             </label>
             <label>Edad
