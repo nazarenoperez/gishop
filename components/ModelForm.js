@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { getSupabase } from "../lib/supabase";
-import { BUCKET, MAX_MB, marcaUp, listaMarcas, TIPOS, SUBTIPOS, EDADES, GENEROS, gruposDeTalles, tallesDe } from "../lib/constants";
+import { precioFinal } from "../lib/precio";
+import { BUCKET, MAX_MB, marcaUp, listaMarcas, money, reales, TIPOS, SUBTIPOS, EDADES, GENEROS, gruposDeTalles, tallesDe } from "../lib/constants";
 
 let counter = 0;
 const uid = () => `k${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -52,12 +53,12 @@ function Tildes({ titulo, opciones, valor, onChange }) {
   );
 }
 
-export default function ModelForm({ model, marcas = [], onSaved, onCancel }) {
+export default function ModelForm({ model, marcas = [], cotizacion, ganancia, onSaved, onCancel }) {
   const [nombre, setNombre] = useState(model?.nombre ?? "");
   const [marca, setMarca] = useState(model?.marca ?? "");
   const [tipo, setTipo] = useState(model?.tipo ?? "gi");
   const [subtipo, setSubtipo] = useState(model?.subtipo ?? "");
-  const [precio, setPrecio] = useState(model?.precio ?? 0);
+  const [precioBrl, setPrecioBrl] = useState(model?.precio_brl ?? "");
   const [descripcion, setDescripcion] = useState(model?.descripcion ?? "");
   const [edades, setEdades] = useState(model?.edades ?? []);
   const [generos, setGeneros] = useState(model?.generos ?? []);
@@ -121,6 +122,7 @@ export default function ModelForm({ model, marcas = [], onSaved, onCancel }) {
     if (!nombre.trim()) return "Falta el nombre del modelo";
     if (!marca.trim()) return "Falta la marca";
     if (!subtipo) return "Elegí el subtipo";
+    if (!(Number(precioBrl) > 0) && !(model?.precio > 0)) return "Falta el precio original en reales";
     if (!edades.length) return "Tildá la edad: Adulto y/o Infantil";
     if (!generos.length) return "Tildá el modelo: Unisex, Masculino o Femenino";
     if (!colors.length) return "Agregá al menos un color";
@@ -162,7 +164,7 @@ export default function ModelForm({ model, marcas = [], onSaved, onCancel }) {
         subtipo,
         edades,
         generos,
-        precio: Number(precio) || 0,
+        precio_brl: precioBrl === "" ? null : Number(precioBrl),
         descripcion: descripcion.trim()
       };
 
@@ -296,14 +298,25 @@ export default function ModelForm({ model, marcas = [], onSaved, onCancel }) {
             {SUBTIPOS[tipo].map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </label>
-        <label>Precio (ARS)
-          <input type="number" min="0" step="1" value={precio} onChange={e => setPrecio(e.target.value)} />
+        <label>Precio original (R$)
+          <input type="number" min="0" step="0.01" value={precioBrl} onChange={e => setPrecioBrl(e.target.value)} />
         </label>
       </div>
 
       <div className="tildes-row">
         <Tildes titulo="Modelo" opciones={GENEROS} valor={generos} onChange={setGeneros} />
         <Tildes titulo="Edad" opciones={EDADES} valor={edades} onChange={setEdades} />
+      </div>
+
+      <div className="meta" style={{ marginTop: 10 }}>
+        {Number(precioBrl) > 0 ? (
+          cotizacion ? (
+            <>Precio final: <b>{money(precioFinal({ precio_brl: Number(precioBrl) }, cotizacion, ganancia))}</b>
+              {" "}= {reales(precioBrl)} × ${cotizacion.toLocaleString("es-AR", { maximumFractionDigits: 2 })} + {money(ganancia)} de ganancia</>
+          ) : "No se pudo consultar la cotización del real: no se puede calcular el precio final ahora."
+        ) : model?.precio > 0 ? (
+          <>Este producto tiene un precio viejo en pesos ({money(model.precio)}). Cargá el precio en reales para que se calcule solo.</>
+        ) : "Cargá el precio original en reales; el precio final en pesos se calcula solo."}
       </div>
 
       <label style={{ marginTop: 12 }}>Descripción (opcional)

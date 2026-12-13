@@ -5,7 +5,7 @@ import { fotosParaGenero } from "../lib/filters";
 
 // Tarjeta de un modelo. Las fotos y los talles que se ven
 // dependen del color seleccionado.
-export default function ProductCard({ model, colors, genero = [] }) {
+export default function ProductCard({ model, colors, genero = [], precio }) {
   const [colorId, setColorId] = useState(colors[0].id);
   const [imgIdx, setImgIdx] = useState(0);
 
@@ -54,7 +54,8 @@ export default function ProductCard({ model, colors, genero = [] }) {
           {model.subtipo ? ` · ${subtipoLabel(model.subtipo)}` : ""}
         </div>
 
-        <div className="price">{money(model.precio)}</div>
+        {/* precio: undefined = calculando, null = sin cotización disponible */}
+        <div className="price">{precio === undefined ? "…" : precio ? money(precio) : "Consultar"}</div>
 
         <div className="chips">
           {colors.map(c => (

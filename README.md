@@ -50,3 +50,4 @@ supabase/schema.sql
 - Las tablas de talles por producto están en `lib/constants.js` (`gruposDeTalles`).
 - Si tu base ya existe, ejecutá `supabase/migracion-edad-modelo.sql` antes de publicar.
 - Las tablas viejas (`product_models`, `product_variants`) no se tocan; podés borrarlas cuando quieras.
+- **Precios:** el precio final en pesos = precio original en reales × cotización del real (se consulta en tiempo real, con `lib/precio.js`) + ganancia fija. El precio en reales se carga en cada producto; la ganancia (por defecto $20.000) se cambia en `/admin`, sección "Precios". Si tu base ya existe, ejecutá `supabase/migracion-precio-reales.sql` antes de publicar.
