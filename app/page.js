@@ -6,7 +6,7 @@ import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
 import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
-import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar } from "../lib/filters";
+import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar, coloresDisponibles } from "../lib/filters";
 
 // Orden de las opciones del filtro "Modelo" (después de "Todos")
 const ORDEN_MODELO = ["masculino", "femenino", "unisex"];
@@ -73,13 +73,13 @@ export default function Catalogo() {
     onClick: () => pickCategory(c.key)
   }));
 
-  // Marcas y colores se arman con lo que hay cargado
-  const opciones = useMemo(() => {
-    const marcas = [...new Set(models.map(m => m.marca))].sort((a, b) => a.localeCompare(b));
-    const colores = new Map();
-    models.forEach(m => m.colors.forEach(c => colores.set(c.color.toLowerCase(), c.color)));
-    return { marcas, colores: [...colores.values()].sort((a, b) => a.localeCompare(b)) };
-  }, [models]);
+  // Las marcas se arman con lo que hay cargado;
+  // los colores se acotan según el resto de los filtros
+  const marcas = useMemo(
+    () => [...new Set(models.map(m => m.marca))].sort((a, b) => a.localeCompare(b)),
+    [models]
+  );
+  const colores = useMemo(() => coloresDisponibles(models, f), [models, f]);
 
   // Filtros aplicados, para mostrarlos juntos y poder quitarlos de a uno
   const activos = [
@@ -180,13 +180,13 @@ export default function Catalogo() {
             <label>Color
               <select value="" onChange={e => e.target.value && toggle("color", e.target.value)}>
                 <option value="">{f.color.length ? "+ Agregar" : "Todos"}</option>
-                {opciones.colores.map(c => <option key={c} value={c}>{tilde("color", c)}{c}</option>)}
+                {colores.map(c => <option key={c} value={c}>{tilde("color", c)}{c}</option>)}
               </select>
             </label>
             <label>Marca
               <select value="" onChange={e => e.target.value && toggle("marca", e.target.value)}>
                 <option value="">{f.marca.length ? "+ Agregar" : "Todas"}</option>
-                {opciones.marcas.map(m => <option key={m} value={m}>{tilde("marca", m)}{m}</option>)}
+                {marcas.map(m => <option key={m} value={m}>{tilde("marca", m)}{m}</option>)}
               </select>
             </label>
           </div>
