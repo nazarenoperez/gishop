@@ -83,6 +83,11 @@ button.link{background:none;color:var(--txt);padding:6px 8px;font-weight:600}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end;margin-bottom:26px}
 .filters .check{flex-direction:row;align-items:center;gap:10px;color:var(--txt);padding-bottom:12px;font-size:13px;text-transform:none;letter-spacing:0}
 
+.active-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-8px 0 22px}
+.fchip{background:var(--txt);color:#fff;border-radius:99px;padding:6px 8px 6px 13px;font-size:12px;font-weight:600;text-transform:uppercase;display:inline-flex;gap:7px;align-items:center}
+.fchip span{font-size:15px;line-height:1}
+.active-filters .link{font-size:12px;text-decoration:underline;text-transform:uppercase}
+
 /* ---------- Grilla de productos ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
 .item{background:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column}

@@ -4,7 +4,7 @@ import Header from "../components/Header";
 import ProductCard from "../components/ProductCard";
 import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
-import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel } from "../lib/constants";
+import { TIPOS, SUBTIPOS, EDADES, GENEROS, subtipoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
 import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro } from "../lib/filters";
 
@@ -75,6 +75,17 @@ export default function Catalogo() {
     models.forEach(m => m.colors.forEach(c => colores.set(c.color.toLowerCase(), c.color)));
     return { marcas, colores: [...colores.values()].sort((a, b) => a.localeCompare(b)) };
   }, [models]);
+
+  // Filtros aplicados, para mostrarlos juntos y poder quitarlos de a uno
+  const activos = [
+    f.q.trim() && { key: "q", label: `Búsqueda: ${f.q.trim()}`, reset: "" },
+    f.producto && { key: "producto", label: f.producto === "otros" ? "Otros" : subtipoLabel(f.producto), reset: "" },
+    f.edad && { key: "edad", label: edadLabel(f.edad), reset: "" },
+    f.genero !== "todos" && { key: "genero", label: generoLabel(f.genero), reset: "todos" },
+    f.talle && { key: "talle", label: `Talle ${f.talle}`, reset: "" },
+    f.color && { key: "color", label: f.color, reset: "" },
+    f.marca && { key: "marca", label: f.marca, reset: "" }
+  ].filter(Boolean);
 
   const gruposTalle = useMemo(() => gruposTalleFiltro(models, f), [models, f]);
   const visibles = useMemo(() => filtrar(models, f), [models, f]);
@@ -174,6 +185,18 @@ export default function Catalogo() {
             </label>
             <button type="button" className="sec" onClick={() => setF(INIT)}>Limpiar</button>
           </div>
+
+          {activos.length > 0 && (
+            <div className="active-filters" aria-label="Filtros aplicados">
+              {activos.map(a => (
+                <button key={a.key} type="button" className="fchip" onClick={() => set(a.key, a.reset)}
+                  aria-label={`Quitar filtro ${a.label}`}>
+                  {a.label} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button type="button" className="link" onClick={() => setF(INIT)}>Limpiar todo</button>
+            </div>
+          )}
 
           <div className="grid">
             {status === "loading" && <div className="empty">Cargando...</div>}
