@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Header from "../../components/Header";
 import ModelForm from "../../components/ModelForm";
+import PrecioRapido from "../../components/PrecioRapido";
 import { getSupabase } from "../../lib/supabase";
 import { fetchModels } from "../../lib/queries";
-import { fetchCotizacion, fetchGanancia, guardarGanancia, precioFinal, GANANCIA_INICIAL } from "../../lib/precio";
-import { BUCKET, listaMarcas, money, reales, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
+import { fetchCotizacion, fetchGanancia, guardarGanancia, GANANCIA_INICIAL } from "../../lib/precio";
+import { BUCKET, listaMarcas, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
 
 const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").toLowerCase();
 
@@ -95,6 +96,11 @@ export default function AdminPage() {
         variants: c.variants.map(v => (v.id === variant.id ? { ...v, stock } : v))
       }))
     })));
+  }
+
+  // actualiza el precio en reales de un producto sin recargar la lista
+  function savePrecio(id, precio_brl) {
+    setModels(ms => ms.map(m => (m.id === id ? { ...m, precio_brl } : m)));
   }
 
   async function removeModel(m) {
@@ -205,15 +211,13 @@ export default function AdminPage() {
                             </div>
                           </td>
                           <td>
-                            {(() => {
-                              const final = precioFinal(m, cotizacion?.valor, ganancia);
-                              return (
-                                <>
-                                  <b>{final ? money(final) : "—"}</b>
-                                  {m.precio_brl > 0 && <div className="meta">{reales(m.precio_brl)}</div>}
-                                </>
-                              );
-                            })()}
+                            <PrecioRapido
+                              key={m.id + ":" + (m.precio_brl ?? "")}
+                              model={m}
+                              cotizacion={cotizacion?.valor}
+                              ganancia={ganancia}
+                              onSaved={savePrecio}
+                            />
                           </td>
                           <td>
                             {m.colors.map(c => (
