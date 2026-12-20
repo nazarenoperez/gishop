@@ -6,7 +6,6 @@ const fmt = n => n.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 
 // Tarjeta "Precios" del admin: visibilidad en el catálogo, cotización del real y ganancia fija
 export default function PreciosAjustes({ ajustes, cotizacion, onChange }) {
-  const [usarManual, setUsarManual] = useState(ajustes.usarManual);
   const [manualTxt, setManualTxt] = useState(ajustes.cotizacionManual == null ? "" : String(ajustes.cotizacionManual));
   const [gananciaTxt, setGananciaTxt] = useState(String(ajustes.ganancia));
   const [msg, setMsg] = useState(null); // { text, ok }
@@ -38,8 +37,8 @@ export default function PreciosAjustes({ ajustes, cotizacion, onChange }) {
     }
     const manual = manualTxt.trim() === "" ? null : Number(manualTxt);
     if (manual !== null && !(manual > 0)) return setMsg({ text: "La cotización manual tiene que ser mayor que cero", ok: false });
-    if (usarManual && manual === null) return setMsg({ text: "Cargá la cotización manual para usar el modo manual", ok: false });
-    guardar({ ganancia, cotizacionManual: manual, usarManual }, "Guardado");
+    guardar({ ganancia, cotizacionManual: manual },
+      manual === null ? "Guardado: se usa la cotización automática" : "Guardado: se usa la cotización manual");
   }
 
   return (
@@ -68,21 +67,9 @@ export default function PreciosAjustes({ ajustes, cotizacion, onChange }) {
           </b>
         </div>
 
-        <fieldset className="tildes" style={{ marginBottom: 12 }}>
-          <legend>Cotización del real</legend>
-          <label>
-            <input type="radio" name="modo" checked={!usarManual} onChange={() => setUsarManual(false)} />
-            Automática (tiempo real)
-          </label>
-          <label>
-            <input type="radio" name="modo" checked={usarManual} onChange={() => setUsarManual(true)} />
-            Manual
-          </label>
-        </fieldset>
-
         <div className="row" style={{ alignItems: "end" }}>
           <label>Cotización manual: 1 R$ = $ (ARS)
-            <input type="number" min="0" step="0.01" value={manualTxt} onChange={e => setManualTxt(e.target.value)} placeholder="Ej: 250" />
+            <input type="number" min="0" step="0.01" value={manualTxt} onChange={e => setManualTxt(e.target.value)} placeholder="Vacío = automática" />
           </label>
           <label>Ganancia fija (ARS)
             <input type="number" min="0" step="1" value={gananciaTxt} onChange={e => setGananciaTxt(e.target.value)} />
@@ -91,7 +78,7 @@ export default function PreciosAjustes({ ajustes, cotizacion, onChange }) {
           {msg && <span className={"msg " + (msg.ok ? "good" : "err")}>{msg.text}</span>}
         </div>
         <div className="meta" style={{ marginTop: 8 }}>
-          En modo automático, si no se puede consultar la cotización en tiempo real, se usa el valor manual como respaldo.
+          Con una cotización manual cargada se usa esa y la automática queda inactiva. Dejá el campo vacío y guardá para volver a la cotización automática (tiempo real).
         </div>
       </form>
     </div>
