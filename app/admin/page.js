@@ -23,6 +23,7 @@ export default function AdminPage() {
   const [ganancia, setGanancia] = useState(GANANCIA_INICIAL);
   const [gananciaTxt, setGananciaTxt] = useState(String(GANANCIA_INICIAL));
   const [gananciaMsg, setGananciaMsg] = useState(null);
+  const [abiertos, setAbiertos] = useState(() => new Set()); // modelos con el detalle desplegado
 
   // La verificación real la hacen las políticas RLS de Supabase;
   // esto solo decide qué pantalla mostrar.
@@ -97,6 +98,15 @@ export default function AdminPage() {
       }))
     })));
   }
+
+  // despliega o pliega el detalle (colores / talles / stock) de un modelo
+  const setAbierto = (id, abierto) =>
+    setAbiertos(prev => {
+      if (prev.has(id) === abierto) return prev;
+      const next = new Set(prev);
+      if (abierto) next.add(id); else next.delete(id);
+      return next;
+    });
 
   // actualiza el precio en reales de un producto sin recargar la lista
   function savePrecio(id, precio_brl) {
@@ -184,6 +194,14 @@ export default function AdminPage() {
                 <input value={q} onChange={e => setQ(e.target.value)} placeholder="Modelo o marca..." />
               </label>
               {error && <div className="msg err" style={{ marginBottom: 10 }}>{error}</div>}
+              <div className="row" style={{ marginBottom: 10 }}>
+                <button type="button" className="small sec" onClick={() => setAbiertos(new Set(lista.map(m => m.id)))}>
+                  Desplegar todo
+                </button>
+                <button type="button" className="small sec" onClick={() => setAbiertos(new Set())}>
+                  Plegar todo
+                </button>
+              </div>
               <div style={{ overflowX: "auto" }}>
                 <table>
                   <thead>
@@ -220,19 +238,32 @@ export default function AdminPage() {
                             />
                           </td>
                           <td>
-                            {m.colors.map(c => (
-                              <div key={c.id} style={{ marginBottom: 10 }}>
-                                <b>{c.color}</b> <span className="meta">({c.images.length} fotos)</span>
-                                {c.variants.map(v => (
-                                  <div className="stock-line" key={v.id}>
-                                    <span className="badge">{v.talle}</span>
-                                    <button className="small sec" onClick={() => adjustStock(v, -1)}>−</button>
-                                    <b className={v.stock > 0 ? "ok-txt" : "no-txt"}>{v.stock}</b>
-                                    <button className="small sec" onClick={() => adjustStock(v, 1)}>+</button>
-                                  </div>
-                                ))}
-                              </div>
-                            ))}
+                            <details
+                              className="detalle"
+                              open={abiertos.has(m.id)}
+                              onToggle={e => setAbierto(m.id, e.currentTarget.open)}
+                            >
+                              <summary>
+                                <span className="detalle-titulo">
+                                  {m.colors.length} {m.colors.length === 1 ? "color" : "colores"} · stock{" "}
+                                  {m.colors.reduce((t, c) => t + c.variants.reduce((s, v) => s + v.stock, 0), 0)}
+                                </span>
+                                <span className="meta">{m.colors.map(c => c.color).join(", ")}</span>
+                              </summary>
+                              {m.colors.map(c => (
+                                <div key={c.id} style={{ marginBottom: 10 }}>
+                                  <b>{c.color}</b> <span className="meta">({c.images.length} fotos)</span>
+                                  {c.variants.map(v => (
+                                    <div className="stock-line" key={v.id}>
+                                      <span className="badge">{v.talle}</span>
+                                      <button className="small sec" onClick={() => adjustStock(v, -1)}>−</button>
+                                      <b className={v.stock > 0 ? "ok-txt" : "no-txt"}>{v.stock}</b>
+                                      <button className="small sec" onClick={() => adjustStock(v, 1)}>+</button>
+                                    </div>
+                                  ))}
+                                </div>
+                              ))}
+                            </details>
                           </td>
                           <td>
                             <div className="row">

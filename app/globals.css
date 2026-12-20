@@ -139,6 +139,14 @@ th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em
 .precio-rapido input{width:96px;padding:6px 8px;border-radius:9px;font-size:13px}
 .precio-rapido .meta{font-size:12px;line-height:1.4;margin-top:4px}
 .thumb-sm{width:56px;height:56px;object-fit:cover;border-radius:8px;display:block}
+.detalle summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none;user-select:none}
+.detalle summary::-webkit-details-marker{display:none}
+.detalle summary::before{content:"▸ ";font-size:12px}
+.detalle[open] summary::before{content:"▾ "}
+.detalle summary{position:relative;padding-left:16px}
+.detalle summary::before{position:absolute;left:0;top:1px}
+.detalle-titulo{font-weight:700}
+.detalle[open] summary{margin-bottom:10px}
 .stock-line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:13px}
 .ok-txt{color:var(--ok);font-weight:700}.no-txt{color:var(--bad);font-weight:700}
 
