@@ -5,7 +5,8 @@ import ModelForm from "../../components/ModelForm";
 import PrecioRapido from "../../components/PrecioRapido";
 import { getSupabase } from "../../lib/supabase";
 import { fetchModels } from "../../lib/queries";
-import { fetchCotizacion, fetchGanancia, guardarGanancia, GANANCIA_INICIAL } from "../../lib/precio";
+import { fetchAjustes, resolverCotizacion, AJUSTES_INICIALES } from "../../lib/precio";
+import PreciosAjustes from "../../components/PreciosAjustes";
 import { BUCKET, listaMarcas, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
 
 const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").toLowerCase();
@@ -20,9 +21,7 @@ export default function AdminPage() {
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const [cotizacion, setCotizacion] = useState(undefined); // undefined = cargando, null = no disponible
-  const [ganancia, setGanancia] = useState(GANANCIA_INICIAL);
-  const [gananciaTxt, setGananciaTxt] = useState(String(GANANCIA_INICIAL));
-  const [gananciaMsg, setGananciaMsg] = useState(null);
+  const [ajustes, setAjustes] = useState(AJUSTES_INICIALES);
   const [abiertos, setAbiertos] = useState(() => new Set()); // modelos con el detalle desplegado
 
   // La verificación real la hacen las políticas RLS de Supabase;
@@ -56,47 +55,17 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    fetchCotizacion().then(c => setCotizacion(c));
-    fetchGanancia().then(g => { setGanancia(g); setGananciaTxt(String(g)); }).catch(() => {});
+    fetchAjustes()
+      .catch(() => AJUSTES_INICIALES)
+      .then(a => { setAjustes(a); return resolverCotizacion(a); })
+      .then(setCotizacion);
   }, [isAdmin]);
 
-  async function saveGanancia(e) {
-    e.preventDefault();
-    const valor = Number(gananciaTxt);
-    if (!Number.isFinite(valor) || valor < 0) return setGananciaMsg({ text: "Ingresá un monto válido", ok: false });
-    try {
-      await guardarGanancia(valor);
-      setGanancia(valor);
-      setGananciaMsg({ text: "Guardado", ok: true });
-    } catch (err) {
-      setGananciaMsg({ text: err.message || "No se pudo guardar", ok: false });
-    }
-  }
-
-  async function login(e) {
-    e.preventDefault();
-    setLoginMsg("");
-    setLoggingIn(true);
-    const form = new FormData(e.currentTarget);
-    const { error } = await getSupabase().auth.signInWithPassword({
-      email: String(form.get("email")).trim(),
-      password: String(form.get("password"))
-    });
-    setLoggingIn(false);
-    if (error) setLoginMsg("Email o contraseña incorrectos");
-  }
-
-  async function adjustStock(variant, delta) {
-    const stock = Math.max(0, variant.stock + delta);
-    const { error } = await getSupabase().from("catalog_variants").update({ stock }).eq("id", variant.id);
-    if (error) return alert(error.message);
-    setModels(ms => ms.map(m => ({
-      ...m,
-      colors: m.colors.map(c => ({
-        ...c,
-        variants: c.variants.map(v => (v.id === variant.id ? { ...v, stock } : v))
-      }))
-    })));
+  // tras guardar ajustes de precios: se actualizan y se recalcula la cotización en uso
+  function cambiaronAjustes(a) {
+    setAjustes(a);
+    setCotizacion(undefined);
+    resolverCotizacion(a).then(setCotizacion);
   }
 
   // despliega o pliega el detalle (colores / talles / stock) de un modelo
@@ -153,25 +122,7 @@ export default function AdminPage() {
 
         {ready && isAdmin && (
           <>
-            <form className="card" onSubmit={saveGanancia}>
-              <h3 style={{ marginTop: 0 }}>Precios</h3>
-              <div className="meta" style={{ marginBottom: 12 }}>
-                Precio final = precio original en reales × cotización del real + ganancia fija.
-                {" "}Cotización ahora:{" "}
-                <b>
-                  {cotizacion === undefined ? "consultando..." : cotizacion
-                    ? `1 R$ = $${cotizacion.valor.toLocaleString("es-AR", { maximumFractionDigits: 2 })} (${cotizacion.fuente})`
-                    : "no disponible"}
-                </b>
-              </div>
-              <div className="row">
-                <label>Ganancia fija (ARS)
-                  <input type="number" min="0" step="1" value={gananciaTxt} onChange={e => setGananciaTxt(e.target.value)} />
-                </label>
-                <button type="submit" className="ok">Guardar</button>
-                {gananciaMsg && <span className={"msg " + (gananciaMsg.ok ? "good" : "err")}>{gananciaMsg.text}</span>}
-              </div>
-            </form>
+            <PreciosAjustes ajustes={ajustes} cotizacion={cotizacion} onChange={cambiaronAjustes} />
 
             {editing ? (
               <ModelForm
@@ -179,7 +130,7 @@ export default function AdminPage() {
                 model={editing === "new" ? null : editing}
                 marcas={listaMarcas(models)}
                 cotizacion={cotizacion?.valor}
-                ganancia={ganancia}
+                ganancia={ajustes.ganancia}
                 onCancel={() => setEditing(null)}
                 onSaved={() => { setEditing(null); load(); }}
               />
@@ -233,7 +184,7 @@ export default function AdminPage() {
                               key={m.id + ":" + (m.precio_brl ?? "")}
                               model={m}
                               cotizacion={cotizacion?.valor}
-                              ganancia={ganancia}
+                              ganancia={ajustes.ganancia}
                               onSaved={savePrecio}
                             />
                           </td>
