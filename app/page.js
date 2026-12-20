@@ -6,7 +6,7 @@ import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
 import { TIPOS, SUBTIPOS, EDADES, GENEROS, productoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
-import { fetchCotizacion, fetchGanancia, precioFinal, GANANCIA_INICIAL } from "../lib/precio";
+import { fetchAjustes, resolverCotizacion, precioFinal, AJUSTES_INICIALES } from "../lib/precio";
 import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar, coloresDisponibles } from "../lib/filters";
 
 // Orden de las opciones del filtro "Modelo" (después de "Todos")
@@ -24,16 +24,22 @@ export default function Catalogo() {
   const [error, setError] = useState("");
   const [f, setF] = useState(INIT);
   const [searchOpen, setSearchOpen] = useState(false);
-  // cotización del real y ganancia fija: undefined = cargando, null = no disponible
+  // ajustes de precios y cotización del real: undefined = cargando, null = no disponible
+  const [ajustes, setAjustes] = useState(AJUSTES_INICIALES);
   const [cotizacion, setCotizacion] = useState(undefined);
-  const [ganancia, setGanancia] = useState(GANANCIA_INICIAL);
 
   useEffect(() => {
     fetchModels()
       .then(data => { setModels(data); setStatus("ok"); })
       .catch(e => { setError(e.message); setStatus("error"); });
-    fetchCotizacion().then(c => setCotizacion(c ? c.valor : null));
-    fetchGanancia().then(setGanancia).catch(() => {});
+    fetchAjustes()
+      .catch(() => AJUSTES_INICIALES)
+      .then(a => {
+        setAjustes(a);
+        // con los precios ocultos no hace falta consultar la cotización
+        return a.preciosVisibles ? resolverCotizacion(a) : null;
+      })
+      .then(c => setCotizacion(c ? c.valor : null));
   }, []);
 
   const set = (key, value) => setF(prev => cambiarFiltro(models, prev, key, value));
@@ -219,7 +225,7 @@ export default function Catalogo() {
                 model={model}
                 colors={colors}
                 genero={f.genero}
-                precio={cotizacion === undefined ? undefined : precioFinal(model, cotizacion, ganancia)}
+                precio={cotizacion === undefined ? undefined : ajustes.preciosVisibles ? precioFinal(model, cotizacion, ajustes.ganancia) : null}
               />
             ))}
           </div>
