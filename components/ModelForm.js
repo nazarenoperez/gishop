@@ -69,8 +69,8 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
   const fail = text => setMsg({ text, ok: false });
 
   // Talles que corresponden al subtipo, la edad y el modelo tildados
-  const grupos = gruposDeTalles(subtipo, { edades, generos });
-  const permitidos = tallesDe(subtipo, { edades, generos });
+  const grupos = gruposDeTalles(subtipo, { edades, generos, marca });
+  const permitidos = tallesDe(subtipo, { edades, generos, marca });
 
   // Un talle ya guardado que quedó fuera de la tabla se conserva,
   // para no perder stock al editar productos viejos
