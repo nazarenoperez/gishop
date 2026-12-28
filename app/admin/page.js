@@ -23,6 +23,7 @@ export default function AdminPage() {
   const [cotizacion, setCotizacion] = useState(undefined); // undefined = cargando, null = no disponible
   const [ajustes, setAjustes] = useState(AJUSTES_INICIALES);
   const [abiertos, setAbiertos] = useState(() => new Set()); // modelos con el detalle desplegado
+  const [stockBusy, setStockBusy] = useState(() => new Set());
 
   // La verificación real la hacen las políticas RLS de Supabase;
   // esto solo decide qué pantalla mostrar.
@@ -60,6 +61,49 @@ export default function AdminPage() {
       .then(a => { setAjustes(a); return resolverCotizacion(a); })
       .then(setCotizacion);
   }, [isAdmin]);
+
+  async function login(e) {
+    e.preventDefault();
+    setLoginMsg("");
+    setLoggingIn(true);
+    const form = new FormData(e.currentTarget);
+    const { error } = await getSupabase().auth.signInWithPassword({
+      email: form.get("email"),
+      password: form.get("password")
+    });
+    if (error) setLoginMsg(error.message);
+    setLoggingIn(false);
+  }
+
+  // Ajuste directo de stock desde el listado, sin abrir el formulario de edición.
+  async function adjustStock(variant, delta) {
+    if (stockBusy.has(variant.id)) return;
+    const nextStock = Math.max(0, Number(variant.stock || 0) + delta);
+    if (nextStock === Number(variant.stock || 0)) return;
+
+    setStockBusy(prev => new Set(prev).add(variant.id));
+    const { error } = await getSupabase()
+      .from("catalog_variants")
+      .update({ stock: nextStock })
+      .eq("id", variant.id);
+
+    if (error) {
+      alert(error.message);
+    } else {
+      setModels(current => current.map(model => ({
+        ...model,
+        colors: model.colors.map(color => ({
+          ...color,
+          variants: color.variants.map(v => v.id === variant.id ? { ...v, stock: nextStock } : v)
+        }))
+      })));
+    }
+    setStockBusy(prev => {
+      const next = new Set(prev);
+      next.delete(variant.id);
+      return next;
+    });
+  }
 
   // tras guardar ajustes de precios: se actualizan y se recalcula la cotización en uso
   function cambiaronAjustes(a) {
@@ -207,9 +251,9 @@ export default function AdminPage() {
                                   {c.variants.map(v => (
                                     <div className="stock-line" key={v.id}>
                                       <span className="badge">{v.talle}</span>
-                                      <button className="small sec" onClick={() => adjustStock(v, -1)}>−</button>
+                                      <button type="button" className="small sec" disabled={stockBusy.has(v.id) || v.stock <= 0} onClick={() => adjustStock(v, -1)}>−</button>
                                       <b className={v.stock > 0 ? "ok-txt" : "no-txt"}>{v.stock}</b>
-                                      <button className="small sec" onClick={() => adjustStock(v, 1)}>+</button>
+                                      <button type="button" className="small sec" disabled={stockBusy.has(v.id)} onClick={() => adjustStock(v, 1)}>+</button>
                                     </div>
                                   ))}
                                 </div>
