@@ -10,6 +10,7 @@ const tieneStock = color => color.variants.some(v => Number(v.stock) > 0);
 export default function ProductCard({ model, colors, genero = [], precio }) {
   const [colorId, setColorId] = useState(() => (colors.find(tieneStock) || colors[0]).id);
   const [imgIdx, setImgIdx] = useState(0);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   useEffect(() => {
     const currentIndex = colors.findIndex(c => c.id === colorId);
@@ -35,6 +36,24 @@ export default function ProductCard({ model, colors, genero = [], precio }) {
   const disponibles = color.variants.filter(v => v.stock > 0);
   const agotado = color.variants.length > 0 && color.variants.every(v => v.stock <= 0);
 
+  const changeImage = direction => setImgIdx(index => (index + direction + fotos.length) % fotos.length);
+
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = event => {
+      if (event.key === "Escape") setViewerOpen(false);
+      if (event.key === "ArrowRight") changeImage(1);
+      if (event.key === "ArrowLeft") changeImage(-1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [viewerOpen, fotos.length]);
+
   const pickColor = id => {
     setColorId(id);
     setImgIdx(0);
@@ -44,12 +63,22 @@ export default function ProductCard({ model, colors, genero = [], precio }) {
     <article className="item">
       <div className="item-media">
         {main ? (
-          <img src={main.url} alt={`${model.nombre} ${color.color}`} loading="lazy" />
+          <img className="item-main-photo" src={main.url} alt={`${model.nombre} ${color.color}`} loading="lazy" onClick={() => setViewerOpen(true)} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setViewerOpen(true); } }} aria-label="Ampliar foto" />
         ) : (
           <div className="noimg">Sin imagen</div>
         )}
         {agotado && <span className="tag">Agotado</span>}
       </div>
+
+      {viewerOpen && main && (
+        <div className="photo-viewer" role="dialog" aria-modal="true" aria-label={`Fotos de ${model.nombre}`} onClick={() => setViewerOpen(false)}>
+          <button type="button" className="photo-viewer-close" onClick={() => setViewerOpen(false)} aria-label="Cerrar">×</button>
+          {fotos.length > 1 && <button type="button" className="photo-viewer-arrow prev" onClick={event => { event.stopPropagation(); changeImage(-1); }} aria-label="Foto anterior">‹</button>}
+          <img className="photo-viewer-image" src={main.url} alt={`${model.nombre} ${color.color} - foto ${imgIdx + 1}`} onClick={event => event.stopPropagation()} />
+          {fotos.length > 1 && <button type="button" className="photo-viewer-arrow next" onClick={event => { event.stopPropagation(); changeImage(1); }} aria-label="Foto siguiente">›</button>}
+          <div className="photo-viewer-count">{imgIdx + 1} / {fotos.length}</div>
+        </div>
+      )}
 
       {fotos.length > 1 && (
         <div className="thumbs">
