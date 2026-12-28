@@ -15,6 +15,7 @@ const newColor = () => ({
   images: [],        // fotos ya guardadas: { id, url, path }
   removed: [],       // fotos guardadas que se van a borrar
   added: [],         // fotos nuevas por subir: { key, file, preview }
+  photoOrder: [],    // orden visual combinado de fotos guardadas y nuevas
   variants: [newVariant()]
 });
 
@@ -27,6 +28,7 @@ function initColors(model) {
     images: c.images,
     removed: [],
     added: [],
+    photoOrder: c.images.map(i => `saved:${i.id}`),
     variants: c.variants.map(v => ({ key: uid(), talle: v.talle, stock: v.stock }))
   }));
 }
@@ -103,7 +105,10 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
       if (file.size > MAX_MB * 1024 * 1024) { fail(`${file.name} supera ${MAX_MB} MB`); continue; }
       ok.push({ key: uid(), file, preview: URL.createObjectURL(file), genero: "unisex" });
     }
-    if (ok.length) patchColor(ckey, c => ({ added: [...c.added, ...ok] }));
+    if (ok.length) patchColor(ckey, c => ({
+      added: [...c.added, ...ok],
+      photoOrder: [...c.photoOrder, ...ok.map(a => `added:${a.key}`)]
+    }));
   }
   const setGeneroSaved = (ckey, id, genero) =>
     patchColor(ckey, c => ({ images: c.images.map(i => (i.id === id ? { ...i, genero } : i)) }));
@@ -112,10 +117,40 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
   const removeSaved = (ckey, img) =>
     patchColor(ckey, c => ({
       images: c.images.filter(i => i.id !== img.id),
-      removed: [...c.removed, img]
+      removed: [...c.removed, img],
+      photoOrder: c.photoOrder.filter(key => key !== `saved:${img.id}`)
     }));
   const removeAdded = (ckey, akey) =>
-    patchColor(ckey, c => ({ added: c.added.filter(a => a.key !== akey) }));
+    patchColor(ckey, c => ({
+      added: c.added.filter(a => a.key !== akey),
+      photoOrder: c.photoOrder.filter(key => key !== `added:${akey}`)
+    }));
+
+  const movePhoto = (ckey, draggedKey, targetKey) => {
+    if (!draggedKey || draggedKey === targetKey) return;
+    patchColor(ckey, c => {
+      const order = [...c.photoOrder];
+      const from = order.indexOf(draggedKey);
+      const to = order.indexOf(targetKey);
+      if (from < 0 || to < 0) return {};
+      order.splice(from, 1);
+      order.splice(to, 0, draggedKey);
+      return { photoOrder: order };
+    });
+  };
+
+  const photoKey = photo => photo.kind === "saved"
+    ? `saved:${photo.id}`
+    : `added:${photo.key}`;
+
+  const orderedPhotos = c => {
+    const photos = [
+      ...c.images.map(img => ({ ...img, kind: "saved" })),
+      ...c.added.map(img => ({ ...img, kind: "added" }))
+    ];
+    const byKey = new Map(photos.map(photo => [photoKey(photo), photo]));
+    return c.photoOrder.map(key => byKey.get(key)).filter(Boolean);
+  };
 
   /* ---- validación ---- */
   function validate() {
@@ -241,8 +276,18 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
           await removeFiles(c.removed.map(r => r.path));
         }
 
-        // fotos nuevas
-        let orden = c.images.length;
+        // Persistir el orden de las fotos guardadas, incluyendo las nuevas intercaladas.
+        const ordenadas = orderedPhotos(c);
+        for (let i = 0; i < ordenadas.length; i++) {
+          const photo = ordenadas[i];
+          if (photo.kind !== "saved") continue;
+          const { error } = await sb.from("catalog_images")
+            .update({ orden: i })
+            .eq("id", photo.id);
+          if (error) throw error;
+        }
+
+        // fotos nuevas, respetando exactamente la posición elegida en el formulario
         for (const a of c.added) {
           const ext = (a.file.name.split(".").pop() || "jpg").toLowerCase();
           const path = `${modelId}/${colorId}/${uid()}.${ext}`;
@@ -254,7 +299,13 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
           const { data: pub } = sb.storage.from(BUCKET).getPublicUrl(path);
           const { error } = await sb
             .from("catalog_images")
-            .insert({ color_id: colorId, url: pub.publicUrl, path, orden: orden++, genero: a.genero });
+            .insert({
+              color_id: colorId,
+              url: pub.publicUrl,
+              path,
+              orden: c.photoOrder.indexOf(`added:${a.key}`),
+              genero: a.genero
+            });
           if (error) throw error;
         }
       }
@@ -342,36 +393,46 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
             )}
           </div>
 
-          <div className="meta">Fotos (la primera es la principal). Elegí a qué modelo corresponde cada una: Unisex se ve siempre.</div>
+          <div className="meta">Fotos (la primera es la principal). Arrastrá las miniaturas para cambiar el orden. Elegí a qué modelo corresponde cada una: Unisex se ve siempre.</div>
           <div className="img-grid">
-            {c.images.map((img, i) => (
-              <div className="img-tile" key={img.id}>
-                <img src={img.url} alt="" />
-                {i === 0 && <span className="first">Principal</span>}
-                <button type="button" title="Quitar foto" onClick={() => removeSaved(c.key, img)}>×</button>
-                <select
-                  value={img.genero || "unisex"}
-                  onChange={e => setGeneroSaved(c.key, img.id, e.target.value)}
-                  aria-label="Modelo de la foto"
+            {orderedPhotos(c).map((photo, i) => {
+              const key = photoKey(photo);
+              const isSaved = photo.kind === "saved";
+              return (
+                <div
+                  className="img-tile"
+                  key={key}
+                  draggable
+                  onDragStart={e => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", key);
+                  }}
+                  onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+                  onDrop={e => {
+                    e.preventDefault();
+                    movePhoto(c.key, e.dataTransfer.getData("text/plain"), key);
+                  }}
                 >
-                  {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
-                </select>
-              </div>
-            ))}
-            {c.added.map((a, i) => (
-              <div className="img-tile" key={a.key}>
-                <img src={a.preview} alt="" />
-                {c.images.length === 0 && i === 0 && <span className="first">Principal</span>}
-                <button type="button" title="Quitar foto" onClick={() => removeAdded(c.key, a.key)}>×</button>
-                <select
-                  value={a.genero}
-                  onChange={e => setGeneroAdded(c.key, a.key, e.target.value)}
-                  aria-label="Modelo de la foto"
-                >
-                  {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
-                </select>
-              </div>
-            ))}
+                  <img src={isSaved ? photo.url : photo.preview} alt="" draggable={false} />
+                  {i === 0 && <span className="first">Principal</span>}
+                  <button
+                    type="button"
+                    title="Quitar foto"
+                    onClick={() => isSaved ? removeSaved(c.key, photo) : removeAdded(c.key, photo.key)}
+                  >×</button>
+                  <select
+                    value={photo.genero || "unisex"}
+                    onChange={e => isSaved
+                      ? setGeneroSaved(c.key, photo.id, e.target.value)
+                      : setGeneroAdded(c.key, photo.key, e.target.value)}
+                    aria-label="Modelo de la foto"
+                    onMouseDown={e => e.stopPropagation()}
+                  >
+                    {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  </select>
+                </div>
+              );
+            })}
           </div>
           <input
             type="file"
