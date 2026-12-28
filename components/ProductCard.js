@@ -1,13 +1,33 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { money, tipoLabel, subtipoLabel } from "../lib/constants";
 import { fotosParaGenero } from "../lib/filters";
+
+const tieneStock = color => color.variants.some(v => Number(v.stock) > 0);
 
 // Tarjeta de un modelo. Las fotos y los talles que se ven
 // dependen del color seleccionado.
 export default function ProductCard({ model, colors, genero = [], precio }) {
-  const [colorId, setColorId] = useState(colors[0].id);
+  const [colorId, setColorId] = useState(() => (colors.find(tieneStock) || colors[0]).id);
   const [imgIdx, setImgIdx] = useState(0);
+
+  useEffect(() => {
+    const currentIndex = colors.findIndex(c => c.id === colorId);
+    const current = colors[currentIndex];
+    if (!current) {
+      setColorId((colors.find(tieneStock) || colors[0]).id);
+      setImgIdx(0);
+      return;
+    }
+    if (!tieneStock(current)) {
+      const nextAvailable = [...colors.slice(currentIndex + 1), ...colors.slice(0, currentIndex)]
+        .find(tieneStock);
+      if (nextAvailable) {
+        setColorId(nextAvailable.id);
+        setImgIdx(0);
+      }
+    }
+  }, [colors, colorId]);
 
   const color = colors.find(c => c.id === colorId) || colors[0];
   const fotos = fotosParaGenero(color.images, genero);
