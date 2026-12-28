@@ -412,7 +412,6 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
                     e.preventDefault();
                     movePhoto(c.key, e.dataTransfer.getData("text/plain"), key);
                   }}
-                  onDragEnd={() => {}}
                 >
                   <img src={isSaved ? photo.url : photo.preview} alt="" draggable={false} />
                   {i === 0 && <span className="first">Principal</span>}
