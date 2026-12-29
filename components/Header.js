@@ -23,7 +23,7 @@ export default function Header({ current, items, onSearch, below, children }) {
   return (
     <div className="topbar">
       <header className="site-header">
-        <Link href="/" className="logo">GI<span>SHOP</span></Link>
+        <Link href="/" className="logo" aria-label="GiShop - Inicio"><img src="/logo-navbar.svg" alt="GiShop" /></Link>
 
         <nav className="site-nav" aria-label="Principal">
           {items ? (
