@@ -67,7 +67,7 @@ export default function ProductCard({ model, colors, genero = [], precio }) {
     <article className="item">
       <div className="item-media">
         {main ? (
-          <img className="item-main-photo" src={main.url} alt={`${model.nombre} ${color.color}`} loading="lazy" onClick={() => { setZoomed(false); setViewerOpen(true); }} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setViewerOpen(true); } }} aria-label="Ampliar foto" />
+          <img className="item-main-photo" src={main.url} alt={`${model.nombre} ${color.color}`} loading="lazy" onClick={() => { setZoomed(false); setViewerOpen(true); }} role="button" tabIndex={0} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setZoomed(false); setViewerOpen(true); } }} aria-label="Ampliar foto" />
         ) : (
           <div className="noimg">Sin imagen</div>
         )}
