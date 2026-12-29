@@ -12,9 +12,9 @@ const newColor = () => ({
   key: uid(),
   id: null,          // id en la base (null = color nuevo)
   color: "",
-  images: [],        // fotos ya guardadas: { id, url, path }
+  fotos: [],         // fotos en el orden en que se muestran. Guardadas: { key, id, url, path, genero }
+                     // nuevas por subir: { key, file, url (vista previa), genero }
   removed: [],       // fotos guardadas que se van a borrar
-  added: [],         // fotos nuevas por subir: { key, file, preview }
   variants: [newVariant()]
 });
 
@@ -24,9 +24,8 @@ function initColors(model) {
     key: uid(),
     id: c.id,
     color: c.color,
-    images: c.images,
+    fotos: c.images.map(i => ({ key: uid(), id: i.id, url: i.url, path: i.path, genero: i.genero || "unisex" })),
     removed: [],
-    added: [],
     variants: c.variants.map(v => ({ key: uid(), talle: v.talle, stock: v.stock }))
   }));
 }
@@ -63,6 +62,8 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
   const [edades, setEdades] = useState(model?.edades ?? []);
   const [generos, setGeneros] = useState(model?.generos ?? []);
   const [colors, setColors] = useState(() => initColors(model));
+  const [arrastrando, setArrastrando] = useState(null); // { ckey, key } de la foto que se está arrastrando
+  const [sobre, setSobre] = useState(null);              // foto sobre la que está pasando
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null); // { text, ok }
 
@@ -101,21 +102,35 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
     for (const file of fileList) {
       if (!file.type.startsWith("image/")) { fail(`${file.name}: no es una imagen`); continue; }
       if (file.size > MAX_MB * 1024 * 1024) { fail(`${file.name} supera ${MAX_MB} MB`); continue; }
-      ok.push({ key: uid(), file, preview: URL.createObjectURL(file), genero: "unisex" });
+      ok.push({ key: uid(), file, url: URL.createObjectURL(file), genero: "unisex" });
     }
-    if (ok.length) patchColor(ckey, c => ({ added: [...c.added, ...ok] }));
+    if (ok.length) patchColor(ckey, c => ({ fotos: [...c.fotos, ...ok] }));
   }
-  const setGeneroSaved = (ckey, id, genero) =>
-    patchColor(ckey, c => ({ images: c.images.map(i => (i.id === id ? { ...i, genero } : i)) }));
-  const setGeneroAdded = (ckey, akey, genero) =>
-    patchColor(ckey, c => ({ added: c.added.map(a => (a.key === akey ? { ...a, genero } : a)) }));
-  const removeSaved = (ckey, img) =>
+  const setGeneroFoto = (ckey, fkey, genero) =>
+    patchColor(ckey, c => ({ fotos: c.fotos.map(f => (f.key === fkey ? { ...f, genero } : f)) }));
+  const removeFoto = (ckey, foto) =>
     patchColor(ckey, c => ({
-      images: c.images.filter(i => i.id !== img.id),
-      removed: [...c.removed, img]
+      fotos: c.fotos.filter(f => f.key !== foto.key),
+      removed: foto.id ? [...c.removed, foto] : c.removed
     }));
-  const removeAdded = (ckey, akey) =>
-    patchColor(ckey, c => ({ added: c.added.filter(a => a.key !== akey) }));
+
+  // Cambia el orden de las fotos de un color: la foto `desde` pasa a ocupar el lugar de `hasta`
+  const moverFoto = (ckey, desde, hasta) =>
+    patchColor(ckey, c => {
+      const i = c.fotos.findIndex(f => f.key === desde);
+      const j = c.fotos.findIndex(f => f.key === hasta);
+      if (i < 0 || j < 0 || i === j) return {};
+      const fotos = [...c.fotos];
+      fotos.splice(j, 0, fotos.splice(i, 1)[0]);
+      return { fotos };
+    });
+  // lo mismo con los botones ‹ ›: mueve una posición
+  const empujarFoto = (ckey, fkey, delta) => {
+    const c = colors.find(x => x.key === ckey);
+    const i = c.fotos.findIndex(f => f.key === fkey);
+    const destino = c.fotos[i + delta];
+    if (destino) moverFoto(ckey, fkey, destino.key);
+  };
 
   /* ---- validación ---- */
   function validate() {
@@ -132,7 +147,7 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
       if (!name) return "Cada color necesita un nombre";
       if (seen.has(name.toLowerCase())) return `El color "${name}" está repetido`;
       seen.add(name.toLowerCase());
-      if (c.images.length + c.added.length === 0) return `Subí al menos una foto para "${name}"`;
+      if (c.fotos.length === 0) return `Subí al menos una foto para "${name}"`;
       if (!c.variants.length) return `Agregá al menos un talle para "${name}"`;
       const talles = c.variants.map(v => v.talle);
       if (talles.includes("")) return `Elegí todos los talles de "${name}"`;
@@ -223,17 +238,6 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
           .not("talle", "in", `(${lista})`);
         if (delVarErr) throw delVarErr;
 
-        // fotos que cambiaron de "para quién" (masculino / femenino / unisex)
-        const originales = new Map(
-          (model?.colors.find(m => m.id === c.id)?.images || []).map(i => [i.id, i.genero || "unisex"])
-        );
-        for (const img of c.images) {
-          if (originales.has(img.id) && originales.get(img.id) !== (img.genero || "unisex")) {
-            const { error } = await sb.from("catalog_images").update({ genero: img.genero }).eq("id", img.id);
-            if (error) throw error;
-          }
-        }
-
         // fotos quitadas
         if (c.removed.length) {
           const { error } = await sb.from("catalog_images").delete().in("id", c.removed.map(r => r.id));
@@ -241,20 +245,35 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
           await removeFiles(c.removed.map(r => r.path));
         }
 
-        // fotos nuevas
-        let orden = c.images.length;
-        for (const a of c.added) {
-          const ext = (a.file.name.split(".").pop() || "jpg").toLowerCase();
+        // fotos, en el orden elegido: las guardadas actualizan su posición y su "modelo"
+        // si cambiaron; las nuevas se suben
+        const originales = new Map(
+          (model?.colors.find(m => m.id === c.id)?.images || []).map(i => [i.id, i])
+        );
+        for (let pos = 0; pos < c.fotos.length; pos++) {
+          const f = c.fotos[pos];
+          if (f.id) {
+            const antes = originales.get(f.id);
+            const cambios = {};
+            if (antes && (antes.genero || "unisex") !== f.genero) cambios.genero = f.genero;
+            if (antes && antes.orden !== pos) cambios.orden = pos;
+            if (Object.keys(cambios).length) {
+              const { error } = await sb.from("catalog_images").update(cambios).eq("id", f.id);
+              if (error) throw error;
+            }
+            continue;
+          }
+          const ext = (f.file.name.split(".").pop() || "jpg").toLowerCase();
           const path = `${modelId}/${colorId}/${uid()}.${ext}`;
           const { error: upImgErr } = await sb.storage
             .from(BUCKET)
-            .upload(path, a.file, { contentType: a.file.type, upsert: false });
+            .upload(path, f.file, { contentType: f.file.type, upsert: false });
           if (upImgErr) throw upImgErr;
           uploaded.push(path);
           const { data: pub } = sb.storage.from(BUCKET).getPublicUrl(path);
           const { error } = await sb
             .from("catalog_images")
-            .insert({ color_id: colorId, url: pub.publicUrl, path, orden: orden++, genero: a.genero });
+            .insert({ color_id: colorId, url: pub.publicUrl, path, orden: pos, genero: f.genero });
           if (error) throw error;
         }
       }
@@ -342,30 +361,33 @@ export default function ModelForm({ model, marcas = [], cotizacion, ganancia, on
             )}
           </div>
 
-          <div className="meta">Fotos (la primera es la principal). Elegí a qué modelo corresponde cada una: Unisex se ve siempre.</div>
+          <div className="meta">
+            Fotos: arrastralas para cambiar el orden (la primera es la principal). Elegí a qué modelo corresponde cada una: Unisex se ve siempre.
+          </div>
           <div className="img-grid">
-            {c.images.map((img, i) => (
-              <div className="img-tile" key={img.id}>
-                <img src={img.url} alt="" />
+            {c.fotos.map((f, i) => (
+              <div
+                className={"img-tile" + (arrastrando?.key === f.key ? " dragging" : "") + (sobre === f.key ? " over" : "")}
+                key={f.key}
+                draggable
+                onDragStart={e => { setArrastrando({ ckey: c.key, key: f.key }); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", f.key); }}
+                onDragOver={e => { if (arrastrando?.ckey === c.key) { e.preventDefault(); setSobre(f.key); } }}
+                onDragLeave={() => setSobre(s => (s === f.key ? null : s))}
+                onDrop={e => { e.preventDefault(); if (arrastrando?.ckey === c.key) moverFoto(c.key, arrastrando.key, f.key); setArrastrando(null); setSobre(null); }}
+                onDragEnd={() => { setArrastrando(null); setSobre(null); }}
+              >
+                <img src={f.url} alt="" draggable={false} />
                 {i === 0 && <span className="first">Principal</span>}
-                <button type="button" title="Quitar foto" onClick={() => removeSaved(c.key, img)}>×</button>
+                <button type="button" title="Quitar foto" onClick={() => removeFoto(c.key, f)}>×</button>
+                <div className="tile-move">
+                  <button type="button" className="sec" aria-label="Mover a la izquierda" disabled={i === 0}
+                    onClick={() => empujarFoto(c.key, f.key, -1)}>‹</button>
+                  <button type="button" className="sec" aria-label="Mover a la derecha" disabled={i === c.fotos.length - 1}
+                    onClick={() => empujarFoto(c.key, f.key, 1)}>›</button>
+                </div>
                 <select
-                  value={img.genero || "unisex"}
-                  onChange={e => setGeneroSaved(c.key, img.id, e.target.value)}
-                  aria-label="Modelo de la foto"
-                >
-                  {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
-                </select>
-              </div>
-            ))}
-            {c.added.map((a, i) => (
-              <div className="img-tile" key={a.key}>
-                <img src={a.preview} alt="" />
-                {c.images.length === 0 && i === 0 && <span className="first">Principal</span>}
-                <button type="button" title="Quitar foto" onClick={() => removeAdded(c.key, a.key)}>×</button>
-                <select
-                  value={a.genero}
-                  onChange={e => setGeneroAdded(c.key, a.key, e.target.value)}
+                  value={f.genero}
+                  onChange={e => setGeneroFoto(c.key, f.key, e.target.value)}
                   aria-label="Modelo de la foto"
                 >
                   {GENEROS.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
