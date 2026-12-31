@@ -6,11 +6,11 @@ import { TIPOS, SUBTIPOS } from "../lib/constants";
 const fmt = n => n.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 
 const EyeIcon = ({ cerrado }) => (
-  <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="1 4 22 16" width="84" height="61" fill="none" stroke="currentColor"
+    strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
     <circle cx="12" cy="12" r="3" />
-    {cerrado && <path d="M4 4l16 16" />}
+    {cerrado && <path d="M3.5 4.5l17 15" />}
   </svg>
 );
 
