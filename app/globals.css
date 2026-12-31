@@ -190,3 +190,43 @@ th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em
   .photo-viewer-arrow.prev{left:8px}
   .photo-viewer-arrow.next{right:8px}
 }
+
+/* ---------- Admin: panel de precios ---------- */
+.precios-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.9fr);gap:20px;align-items:stretch;margin:0 0 22px}
+.precios-panel{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,2.4vw,30px);box-shadow:0 5px 20px rgba(0,0,0,.035)}
+.precios-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.precios-eyebrow{display:block;color:var(--mut);font-size:10px;font-weight:700;letter-spacing:.13em;margin-bottom:5px}
+.precios-panel h2{margin:0;font-size:clamp(20px,2vw,25px);line-height:1.1;letter-spacing:-.035em;text-transform:uppercase}
+.precios-symbol{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#f1f1f1;color:#555;font-size:18px;font-weight:700}
+.precios-gain{display:flex;flex-direction:column}
+.precios-gain-amount{padding:17px;border:1px solid var(--line);border-radius:15px;background:#fafafa;margin-bottom:20px}
+.precios-gain-amount label,.precios-real-form>label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;color:var(--txt);font-size:12px}
+.precios-gain-amount label span,.precios-real-form>label span{color:var(--mut);font-size:10px}
+.precios-input-wrap{height:46px;display:flex;align-items:center;gap:9px;border:1px solid #cfcfcf;border-radius:11px;background:#fff;padding:0 13px}
+.precios-input-wrap>span{color:var(--mut);font-size:15px;font-weight:600}
+.precios-input-wrap input{width:100%;height:100%;border:0!important;border-radius:0!important;padding:0!important;background:transparent!important;outline:none!important;font-size:17px;font-weight:650;box-shadow:none!important}
+.precios-categories{display:grid;gap:10px;flex:1}
+.precios-category{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.precios-category h3{margin:0;font-size:12px;letter-spacing:.08em}
+.precios-category>div{display:flex;flex-wrap:wrap;gap:7px}
+.precios-category>div span{padding:6px 10px;border-radius:8px;background:#f1f1f1;color:#4c4c4c;font-size:11px;font-weight:600;text-transform:uppercase}
+.precios-hint{margin:13px 0 0;color:var(--mut);font-size:11px;line-height:1.5}
+.precios-side{display:grid;grid-template-rows:auto 1fr;gap:20px;min-width:0}
+.precios-visibility{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;min-height:165px}
+.precios-visibility .precios-panel-head{width:100%;margin-bottom:15px}
+.precios-eye{font-size:28px;line-height:1;color:#777}
+.precios-switch{width:76px;height:40px;padding:4px;border:1px solid #bdbdbd;border-radius:99px;background:#e8e8e8;display:flex;align-items:center;justify-content:flex-start;transition:background .2s,border-color .2s}
+.precios-switch span{width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid #c9c9c9;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .2s}
+.precios-switch.is-on{background:var(--ok);border-color:var(--ok);justify-content:flex-start}
+.precios-switch.is-on span{transform:translateX(35px)}
+.precios-visibility .precios-hint{margin-top:12px}
+.precios-real-form{display:grid;gap:12px}
+.precios-live{display:flex;align-items:center;gap:11px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:#fafafa}
+.precios-live-dot{width:9px;height:9px;flex:0 0 auto;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(31,157,85,.1)}
+.precios-live>div{display:grid;gap:2px;min-width:0}
+.precios-live small{font-size:10px;color:var(--mut)}
+.precios-live strong{font-size:14px}
+.precios-save{width:100%;min-height:43px;background:var(--txt);border-radius:10px}
+.precios-feedback{grid-column:1/-1;font-size:13px;padding:0 4px}
+@media(max-width:760px){.precios-layout{grid-template-columns:1fr}.precios-side{grid-template-rows:auto auto}.precios-visibility{min-height:145px}}
+@media(max-width:440px){.precios-panel{padding:18px}.precios-category{grid-template-columns:1fr;gap:8px}.precios-category>div span{font-size:10px}}

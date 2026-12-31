@@ -4,11 +4,10 @@ import { guardarAjustes } from "../lib/precio";
 
 const fmt = n => n.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 
-// Tarjeta "Precios" del admin: visibilidad en el catálogo, cotización del real y ganancia fija
 export default function PreciosAjustes({ ajustes, cotizacion, onChange }) {
   const [manualTxt, setManualTxt] = useState(ajustes.cotizacionManual == null ? "" : String(ajustes.cotizacionManual));
   const [gananciaTxt, setGananciaTxt] = useState(String(ajustes.ganancia));
-  const [msg, setMsg] = useState(null); // { text, ok }
+  const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
 
   async function guardar(parcial, textoOk) {
@@ -42,45 +41,86 @@ export default function PreciosAjustes({ ajustes, cotizacion, onChange }) {
   }
 
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>Precios</h3>
+    <section className="precios-layout" aria-labelledby="precios-title">
+      <div className="precios-panel precios-gain">
+        <div className="precios-panel-head">
+          <div>
+            <span className="precios-eyebrow">ADMINISTRACIÓN</span>
+            <h2 id="precios-title">Ganancias</h2>
+          </div>
+          <span className="precios-symbol" aria-hidden="true">$</span>
+        </div>
 
-      <div className="row" style={{ marginBottom: 6 }}>
-        <b className={ajustes.preciosVisibles ? "ok-txt" : "no-txt"}>
-          {ajustes.preciosVisibles ? "Precios visibles en el catálogo" : "Precios ocultos: el catálogo muestra “Consultar”"}
-        </b>
-        <button type="button" className={"small " + (ajustes.preciosVisibles ? "danger" : "ok")} onClick={alternarVisibles} disabled={busy}>
-          {ajustes.preciosVisibles ? "Ocultar precios" : "Mostrar precios"}
-        </button>
+        <div className="precios-gain-amount">
+          <label htmlFor="ganancia-fija">Ganancia fija por producto <span>(ARS)</span></label>
+          <div className="precios-input-wrap">
+            <span>$</span>
+            <input id="ganancia-fija" type="number" min="0" step="1" value={gananciaTxt} onChange={e => setGananciaTxt(e.target.value)} />
+          </div>
+        </div>
+
+        <div className="precios-categories" aria-label="Categorías alcanzadas por la ganancia fija">
+          <div className="precios-category">
+            <h3>GI</h3>
+            <div><span>Kimonos</span><span>Faixas</span></div>
+          </div>
+          <div className="precios-category">
+            <h3>NO-GI</h3>
+            <div><span>Rashguards</span><span>Shorts</span></div>
+          </div>
+          <div className="precios-category">
+            <h3>OTROS</h3>
+            <div><span>Mochilas</span><span>Remeras</span><span>Buzos</span><span>Gorras</span></div>
+          </div>
+        </div>
+        <p className="precios-hint">El mismo importe se suma al precio convertido de todos los productos.</p>
       </div>
-      <div className="meta" style={{ marginBottom: 16 }}>
-        Ocultar los precios no borra nada: en el admin se siguen viendo y se pueden editar.
+
+      <div className="precios-side">
+        <section className="precios-panel precios-visibility">
+          <div className="precios-panel-head">
+            <div>
+              <span className="precios-eyebrow">CATÁLOGO</span>
+              <h2>Mostrar precios</h2>
+            </div>
+            <span className="precios-eye" aria-hidden="true">◉</span>
+          </div>
+          <button type="button" role="switch" aria-checked={!!ajustes.preciosVisibles}
+            aria-label="Mostrar precios en el catálogo"
+            className={"precios-switch " + (ajustes.preciosVisibles ? "is-on" : "")}
+            onClick={alternarVisibles} disabled={busy}>
+            <span />
+          </button>
+          <p className="precios-hint">{ajustes.preciosVisibles ? "Los clientes pueden ver los precios." : "Los precios se reemplazan por «Consultar»."}</p>
+        </section>
+
+        <section className="precios-panel precios-real">
+          <div className="precios-panel-head">
+            <div>
+              <span className="precios-eyebrow">CONVERSIÓN DE MONEDA</span>
+              <h2>Precio del real</h2>
+            </div>
+            <span className="precios-symbol">R$</span>
+          </div>
+          <form onSubmit={onSubmit} className="precios-real-form">
+            <label htmlFor="cotizacion-manual">Cotización manual <span>1 R$ = ARS</span></label>
+            <div className="precios-input-wrap">
+              <span>$</span>
+              <input id="cotizacion-manual" type="number" min="0" step="0.01" value={manualTxt} onChange={e => setManualTxt(e.target.value)} placeholder="Automática" />
+            </div>
+            <div className="precios-live">
+              <span className="precios-live-dot" />
+              <div>
+                <small>Cotización en uso</small>
+                <strong>{cotizacion === undefined ? "Consultando..." : cotizacion ? `1 R$ = $${fmt(cotizacion.valor)}` : "No disponible"}</strong>
+                <small>{cotizacion?.fuente || (manualTxt.trim() ? "Se aplicará al guardar" : "Tiempo real")}</small>
+              </div>
+            </div>
+            <button type="submit" className="precios-save" disabled={busy}>{busy ? "Guardando..." : "Guardar ajustes"}</button>
+          </form>
+        </section>
       </div>
-
-      <form onSubmit={onSubmit}>
-        <div className="meta" style={{ marginBottom: 8 }}>
-          Precio final = precio original en reales × cotización del real + ganancia fija. Cotización en uso:{" "}
-          <b>
-            {cotizacion === undefined ? "consultando..." : cotizacion
-              ? `1 R$ = $${fmt(cotizacion.valor)} (${cotizacion.fuente})`
-              : "no disponible"}
-          </b>
-        </div>
-
-        <div className="row" style={{ alignItems: "end" }}>
-          <label>Cotización manual: 1 R$ = $ (ARS)
-            <input type="number" min="0" step="0.01" value={manualTxt} onChange={e => setManualTxt(e.target.value)} placeholder="Vacío = automática" />
-          </label>
-          <label>Ganancia fija (ARS)
-            <input type="number" min="0" step="1" value={gananciaTxt} onChange={e => setGananciaTxt(e.target.value)} />
-          </label>
-          <button type="submit" className="ok" disabled={busy}>Guardar</button>
-          {msg && <span className={"msg " + (msg.ok ? "good" : "err")}>{msg.text}</span>}
-        </div>
-        <div className="meta" style={{ marginTop: 8 }}>
-          Con una cotización manual cargada se usa esa y la automática queda inactiva. Dejá el campo vacío y guardá para volver a la cotización automática (tiempo real).
-        </div>
-      </form>
-    </div>
+      {msg && <div className={"precios-feedback " + (msg.ok ? "good" : "err")} role="status">{msg.text}</div>}
+    </section>
   );
 }
