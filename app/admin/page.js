@@ -5,7 +5,7 @@ import ModelForm from "../../components/ModelForm";
 import PrecioRapido from "../../components/PrecioRapido";
 import { getSupabase } from "../../lib/supabase";
 import { fetchModels } from "../../lib/queries";
-import { fetchAjustes, resolverCotizacion, AJUSTES_INICIALES } from "../../lib/precio";
+import { fetchAjustes, resolverCotizacion, gananciaDe, AJUSTES_INICIALES } from "../../lib/precio";
 import PreciosAjustes from "../../components/PreciosAjustes";
 import { BUCKET, listaMarcas, tipoLabel, subtipoLabel, edadLabel, generoLabel } from "../../lib/constants";
 
@@ -174,7 +174,7 @@ export default function AdminPage() {
                 model={editing === "new" ? null : editing}
                 marcas={listaMarcas(models)}
                 cotizacion={cotizacion?.valor}
-                ganancia={ajustes.ganancia}
+                ajustes={ajustes}
                 onCancel={() => setEditing(null)}
                 onSaved={() => { setEditing(null); load(); }}
               />
@@ -228,7 +228,7 @@ export default function AdminPage() {
                               key={m.id + ":" + (m.precio_brl ?? "")}
                               model={m}
                               cotizacion={cotizacion?.valor}
-                              ganancia={ajustes.ganancia}
+                              ganancia={gananciaDe(ajustes, m.subtipo)}
                               onSaved={savePrecio}
                             />
                           </td>
