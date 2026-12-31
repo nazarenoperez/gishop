@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { getSupabase } from "../lib/supabase";
-import { precioFinal } from "../lib/precio";
+import { precioFinal, gananciaDe, AJUSTES_INICIALES } from "../lib/precio";
 import { BUCKET, MAX_MB, marcaUp, listaMarcas, money, reales, TIPOS, SUBTIPOS, EDADES, GENEROS, gruposDeTalles, tallesDe } from "../lib/constants";
 
 let counter = 0;
@@ -55,11 +55,12 @@ function Tildes({ titulo, opciones, valor, onChange }) {
   );
 }
 
-export default function ModelForm({ model, marcas = [], cotizacion, ganancia, onSaved, onCancel }) {
+export default function ModelForm({ model, marcas = [], cotizacion, ajustes = AJUSTES_INICIALES, onSaved, onCancel }) {
   const [nombre, setNombre] = useState(model?.nombre ?? "");
   const [marca, setMarca] = useState(model?.marca ?? "");
   const [tipo, setTipo] = useState(model?.tipo ?? "gi");
   const [subtipo, setSubtipo] = useState(model?.subtipo ?? "");
+  const ganancia = gananciaDe(ajustes, subtipo); // la ganancia fija depende del subtipo
   const [precioBrl, setPrecioBrl] = useState(model?.precio_brl ?? "");
   const [descripcion, setDescripcion] = useState(model?.descripcion ?? "");
   const [edades, setEdades] = useState(model?.edades ?? []);

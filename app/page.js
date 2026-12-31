@@ -6,7 +6,7 @@ import CategoryCarousel from "../components/CategoryCarousel";
 import { fetchModels } from "../lib/queries";
 import { TIPOS, SUBTIPOS, EDADES, GENEROS, productoLabel, edadLabel, generoLabel } from "../lib/constants";
 import { CATEGORIES, modelInCategory, firstImage, productoDeCategoria, categoriaDeProducto } from "../lib/categories";
-import { fetchAjustes, resolverCotizacion, precioFinal, AJUSTES_INICIALES } from "../lib/precio";
+import { fetchAjustes, resolverCotizacion, precioFinal, gananciaDe, AJUSTES_INICIALES } from "../lib/precio";
 import { INIT, filtrar, gruposTalleFiltro, cambiarFiltro, alternar, coloresDisponibles } from "../lib/filters";
 
 // Orden de las opciones del filtro "Modelo" (después de "Todos")
@@ -225,7 +225,7 @@ export default function Catalogo() {
                 model={model}
                 colors={colors}
                 genero={f.genero}
-                precio={cotizacion === undefined ? undefined : ajustes.preciosVisibles ? precioFinal(model, cotizacion, ajustes.ganancia) : null}
+                precio={cotizacion === undefined ? undefined : ajustes.preciosVisibles ? precioFinal(model, cotizacion, gananciaDe(ajustes, model.subtipo)) : null}
               />
             ))}
           </div>
